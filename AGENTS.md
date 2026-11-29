@@ -15,6 +15,8 @@ Es el **Trabajo Final Integrador** de la materia *Analítica de Negocios Avanzad
 
 El umbral de alerta se define según el costo de los falsos positivos y los falsos negativos. La **decisión final la toma el usuario de operaciones**, y su registro retroalimenta el modelo y sirve para medir la adopción.
 
+**Marca del producto:** el dashboard se presenta como un producto de **Orvia** ("Inteligencia operativa para aerolíneas"). El logo y el ícono están en `marca/`.
+
 ## 2. Marco teórico: Data Product Canvas (FASE 1, ya aprobado)
 
 El canvas ya fue **corregido y aceptado por la profesora**. Es la referencia conceptual del proyecto: el trabajo técnico tiene que mantenerse alineado con él y no contradecirlo. Si algo del código se aparta del canvas, hay que señalarlo; no cambies el planteo por tu cuenta.
@@ -37,7 +39,8 @@ El canvas ya fue **corregido y aceptado por la profesora**. Es la referencia con
 - **Horizonte de predicción: 5 días**, no 7. Todas las features que dependen del resultado de otros vuelos usan datos hasta D−6.
 - **La ABT tiene 41 features** (38 después de RFECV), no 31, organizadas en tres bloques: programación del vuelo, historial de retrasos y clima.
 - **El target encoding se reemplazó** por tasas históricas dinámicas calculadas solo con vuelos de train (ver sección 4).
-- **Acciones del semáforo:** la reubicación preventiva no quedó en ningún nivel, porque según la simulación de impacto no se paga sola.
+- **Acciones del semáforo:** la reubicación preventiva no quedó en ningún nivel, porque según la simulación de impacto no se paga sola. Tampoco se muestra en el dashboard.
+- **Dashboard:** no se hizo en Looker sino en **HTML publicado en Vercel** (la profesora liberó la herramienta). Incluye el registro de decisiones de operaciones y del ahorro real, que el canvas plantea como *human in the loop* y medición de la adopción.
 
 ## 3. Datos operativos que NO tenemos: se eligieron datos sintéticos
 
@@ -50,10 +53,13 @@ La profesora habilitó dos alternativas (solución teórica o datos sintéticos)
 - Cada supuesto tiene que estar en la celda de configuración del notebook de simulación, con su fuente. Si no tiene fuente directa, se marca como **supuesto** y se cubre con análisis de sensibilidad.
 - Los resultados de la simulación se presentan como **estimaciones del impacto posible, no como resultados observados**.
 - No cambies los supuestos de costo o efectividad para favorecer una política. Si hace falta cambiarlos, consultalo con la autora.
+- **Excepción decidida por la autora para el dashboard:** en la página, los pasajeros, la ocupación y los costos se muestran como datos de la operación, **sin marca de sintéticos**, y el clima observado se rotula como "clima previsto". La aclaración va en los archivos (`sintetico_`), en los notebooks, en el README y en la documentación técnica. No agregues etiquetas de "sintético" ni de "simulado" al dashboard.
 
 ## 4. Estado actual
 
-Los dos notebooks están completos en su primera versión y se siguen iterando. Todavía no hay código en módulos `.py`. Moverlo a `src/` queda pendiente para la FASE 8 y requiere confirmación antes de hacerlo.
+Los tres notebooks y el dashboard están completos en su primera versión y se siguen iterando. Todavía no hay código en módulos `.py`. Moverlo a `src/` queda pendiente para la FASE 8 y requiere confirmación antes de hacerlo.
+
+**Orden de ejecución:** `tp.ipynb` → `simulacion_impacto.ipynb` → `dashboard_datos.ipynb`. `tp.ipynb` tarda unos 30 minutos completo (sobre todo la sección 6); los otros dos, segundos.
 
 ### 4.1 `tp.ipynb` (notebook principal)
 
@@ -91,6 +97,7 @@ Los dos notebooks están completos en su primera versión y se siguen iterando. 
      El corte de 0,80 sale de la simulación. Con alerta desde amarillo, el recall en test es 0,783.
    - Exporta `generated/predicciones_test.csv` y `generated/predicciones_validacion.csv`, que usa la simulación.
    - **SHAP:** importancia global, dirección de los efectos y `factores_vuelo` (los 3 factores de cada alerta, para el dashboard).
+   - **Exportación para el dashboard (6.12.4):** `generated/predicciones_test_detalle.csv`, con los datos de cada vuelo de test que se conocen antes de la salida (número de vuelo, ciudades, horarios, clima), el score, el nivel y los **5 aportes SHAP positivos más altos**. No incluye ninguna columna de resultado del vuelo.
    - **Validación fuera de la ventana con enero a agosto de 2023:**
      - Usa las funciones `preparar_vuelos` y `construir_abt`, verificadas contra la ABT de 2022.
      - Evalúa sin reentrenar.
@@ -118,13 +125,42 @@ Estima el ahorro del semáforo frente a gestionar las demoras recién cuando ocu
   - Las políticas se comparan **con las predicciones de validación**. Gana la de 4 niveles con reasignación desde 0,80 y sin reubicación preventiva.
   - Esa política se mide **una sola vez** en test.
   - De esta comparación sale el semáforo final de `tp.ipynb`.
+- **Sección 8.1, costos esperados por nivel para el dashboard:** con las predicciones de **validación**, calcula por nivel la tasa de retraso y el costo medio de una demora por rubro, sin y con la política elegida. Los rubros que dependen de los pasajeros van por pasajero o por pasajero con conexión. Control: con estos promedios, el ahorro neto en validación da USD 8,98 por vuelo, contra USD 9,01 vuelo por vuelo. También exporta las tablas de comparación de políticas.
 - **Sección 9:** las conclusiones están pendientes de redactar; las limitaciones ya están escritas.
 
-### 4.3 Pendientes y mejoras conocidas
+### 4.3 `dashboard_datos.ipynb` (FASE 6, datos del dashboard)
+
+No entrena ni recalcula el modelo: une las salidas de los otros dos notebooks.
+
+- **Secciones 1 a 9:** une el detalle de `tp.ipynb` con los pasajeros sintéticos (por posición, con control de que coincidan fecha, aerolínea, origen y destino) y calcula para cada vuelo de test:
+  - el **score de riesgo** (probabilidad × 100, redondeada hacia abajo para que coincida con los cortes del semáforo) y la **tasa real del nivel** (validación), porque la probabilidad no está calibrada;
+  - los **3 factores SHAP** en lenguaje de operaciones (las indicadoras que valen 0 se descartan);
+  - el **costo esperado** (tasa del nivel × costo medio de una demora), las acciones con su costo, el ahorro neto esperado y el ingreso futuro protegido.
+  - Control: el ahorro esperado en test da USD 8,13 por vuelo, contra USD 9,54 de la simulación, porque el dashboard usa la tasa del rojo de validación (61%) y en test el rojo se demoró más (64%).
+  - Exporta las tablas completas en `generated/dashboard/` (CSV y JSON).
+- **Sección 10:** fija un **"hoy"** (`FECHA_HOY = 2022-12-21`) y toma los vuelos de test de los 5 días siguientes (la tormenta invernal de fin de 2022, la ventana con más vuelos rojos). Agrega las categorías de lluvia (sin lluvia, leve, media, fuerte) y viento (suave, normal, fuerte), arma un JSON liviano y lo inserta en `dashboard/plantilla.html` para generar `dashboard/index.html`.
+
+### 4.4 Dashboard (`dashboard/`)
+
+- **`plantilla.html`:** diseño, estilos y JavaScript, sin datos. Tiene el marcador `/*__DATOS__*/null`, que reemplaza la sección 10 de `dashboard_datos.ipynb`.
+- **`index.html`:** la página generada, autocontenida (unos 450 KB). No usa librerías ni servicios externos: los gráficos son SVG propios y funciona sin internet. Es lo que se publica en Vercel (*Root Directory* = `dashboard`, sin build).
+- **Filtros:** aerolínea, ciudad de origen y día de salida dentro de los próximos 5 días.
+- **Páginas:**
+  - **General:** resumen, ahorro esperado si se aplican las acciones, alertas por día, vuelos por hora y nivel, y la tabla de vuelos (clima previsto, pasajeros, ocupación, acción sugerida y costo esperado).
+  - **Semáforo de riesgo:** avance de la revisión, aeropuertos donde se concentra el riesgo, y las alertas con score, tasa del nivel, factores, días hasta la salida y acciones con su costo.
+  - **Impacto:** ahorro esperado, comparación de políticas y resultado anual de la política aplicada.
+  - **Decisiones:** registro de la decisión de operaciones, el motivo y el ahorro real de cada alerta, con descarga en CSV. Se guarda en el `localStorage` del navegador (no se comparte entre usuarios).
+- **Marca Orvia:** encabezado azul marino (#0B1F3A) con el isotipo, acento cian (#3CC4E4, o #1683A3 en modo claro), ícono de la pestaña y firma al pie.
+- **Aviso legal al pie:** los costos son estimaciones, el nivel de riesgo expresa probabilidades y las acciones son sugerencias.
+- **Colores del semáforo:** verde #0ca30c, amarillo #fab219, naranja #ec835a y rojo #d03b3b, siempre acompañados del nombre del nivel. Tiene modo claro y oscuro, y se adapta a celular.
+
+### 4.5 Pendientes y mejoras conocidas
 - **Simulación:**
   - Redactar las conclusiones (sección 9).
   - En 2023 la precisión del rojo bajó a 56%, y la reasignación se pagaba sola con 61%. Falta evaluar si sigue siendo rentable.
-- **Dashboard (FASE 6):** agregar los factores de `factores_vuelo` como columna en las predicciones exportadas y armar el dashboard en Looker (u otra herramienta validada).
+- **Dashboard:**
+  - Publicarlo en Vercel (lo hace la autora con su cuenta).
+  - El registro de decisiones vive en el navegador. En producción iría a una base de datos; mencionarlo en la FASE 7.
 - **Mejoras del modelo, documentadas pero sin aplicar:** no se aplican porque se decidirían mirando el test o 2023.
   - entrenar con varios años;
   - tasas acumuladas con ventana móvil de 365 días;
@@ -144,7 +180,7 @@ Estima el ahorro del semáforo frente a gestionar las demoras recién cuando ocu
 | **3 – EDA y KPI design** | Análisis del target, ventanas de observación, EDA visual avanzado, multivariado, hipótesis, **selección de variables** | Exhaustividad con foco en el problema, calidad y **tipo correcto de gráfico**, justificación de variables |
 | 4 – Modelo | Enfoque, entrenamiento, tuning de hiperparámetros, interpretación (SHAP, importancia), métricas (AUC, F1, precision, recall), conclusiones y mejoras | Adecuación al problema, justificación de train/test/validación |
 | 5 – Validación y métricas estratégicas | Integración del modelo en el producto, KPIs de negocio, **A/B o simulaciones** de impacto | Impacto medible y trazable |
-| 6 – Visualización y storytelling | Dashboard interactivo en **Looker** (u otra herramienta validada), narrativa centrada en insights | Claridad, storytelling |
+| 6 – Visualización y storytelling | Dashboard interactivo en **Looker** (u otra herramienta validada), narrativa centrada en insights (✅ HTML + Vercel, con la herramienta liberada por la profesora) | Claridad, storytelling |
 | 7 – Despliegue y ética | Riesgos operativos, técnicos, legales y éticos, mitigación, sesgos, gobernanza, mantenimiento | Exhaustividad |
 | 8 – Documentación | Documentación técnica del modelo (plantilla de la cátedra, **obligatoria para aprobar**), repo estructurado y reproducible, reporte ejecutivo | Reproducibilidad, coherencia |
 | 9 – Defensa | Presentación oral, demo funcional (deseable) | Defender decisiones técnicas |
@@ -178,13 +214,18 @@ Si se modifica el EDA, mantené este formato y verificá que los números de los
 | `dictionary.md` / `dictionary.html` | Diccionario de datos de las columnas del dataset de vuelos | ✅ |
 | `tp.ipynb` | Notebook principal: datos, EDA, ABT, modelado, semáforo, SHAP y validación con 2023 | ✅ |
 | `simulacion_impacto.ipynb` | Simulación de impacto con datos sintéticos (FASE 5) | ✅ |
-| `README.md` | Descripción del repo y cómo correrlo | ✅ |
+| `dashboard_datos.ipynb` | Datos del dashboard y generación de `dashboard/index.html` (FASE 6) | ✅ |
+| `dashboard/plantilla.html` / `dashboard/index.html` | Diseño del dashboard / página generada con los datos (la que se publica) | ✅ |
+| `marca/` | Logo, logo para fondo oscuro e ícono de Orvia (SVG) | ✅ |
+| `README.md` | Descripción del repo, cómo correrlo y cómo publicar el dashboard | ✅ |
 | `generated/flights_2023_es.csv` | Vuelos de 2023 para la validación fuera de la ventana (se regenera desde el CSV de Kaggle) | ❌ |
 | `generated/clima_2023_por_aeropuerto.parquet` | Caché del clima de 2023 | ✅ |
 | `generated/predicciones_test.csv` / `predicciones_validacion.csv` | Predicciones y nivel del semáforo que exporta `tp.ipynb` (6.11) y que usa la simulación | ❌ (se regeneran) |
-| `generated/sintetico/sintetico_*.csv` | Pasajeros sintéticos por vuelo (test y validación) | ❌ (se regeneran) |
+| `generated/predicciones_test_detalle.csv` | Datos previos a la salida y factores SHAP de cada vuelo de test (`tp.ipynb` 6.12.4) | ✅ |
+| `generated/sintetico/sintetico_*.csv` | Pasajeros sintéticos por vuelo, costos esperados por nivel y comparación de políticas | ❌ (se regeneran) |
+| `generated/dashboard/` | Tablas completas del dashboard (CSV y JSON) | ✅ |
 
-**Orden de ejecución:** primero `tp.ipynb`, que genera las predicciones; después `simulacion_impacto.ipynb`.
+**Orden de ejecución:** `tp.ipynb` → `simulacion_impacto.ipynb` → `dashboard_datos.ipynb`.
 
 **Variables con leakage** (solo se conocen después del vuelo, **nunca** van al modelo, aunque se pueden usar en el EDA): `hora_salida_real`, `retraso_salida`, `tiempo_rodaje_salida`, `despegue`, `aterrizaje`, `tiempo_rodaje_llegada`, `hora_llegada_real`, `retraso_llegada`, `cancelado`, `codigo_cancelacion`, `desviado`, `duracion_real`, `tiempo_en_aire`, `retraso_por_*`.
 
@@ -207,6 +248,15 @@ Si se modifica el EDA, mantené este formato y verificá que los números de los
 - Si cambiás algo que altera los resultados (muestra, features, split), actualizá también los textos e interpretaciones que dependan de ellos.
 - Respetá el canvas aprobado: los KPIs técnicos son Recall (prioritario), Precision y ROC-AUC.
 
+**Dashboard**
+- **No edites `dashboard/index.html` a mano:** se regenera. Los cambios de diseño van en `dashboard/plantilla.html`, y los de datos, en `dashboard_datos.ipynb`. Después hay que volver a correr `dashboard_datos.ipynb`.
+- **Sin dependencias externas:** nada de librerías, fuentes ni servicios desde internet. La página tiene que funcionar sin conexión.
+- **Solo información previa a la salida:** el dashboard no puede mostrar columnas de resultado del vuelo (`retraso_salida`, `retrasado`, `retraso_por_*`).
+- **El score no es una probabilidad:** se muestra como score de 0 a 100, siempre con la tasa real del nivel al lado.
+- **Textos breves:** la autora prefiere una interfaz limpia, sin párrafos explicativos largos. Las explicaciones de los términos van en los íconos **i**.
+- Números en formato argentino (1.234,5) y montos en USD. Los ahorros positivos van en verde y los negativos, en rojo.
+- Verificá cada cambio en el navegador: consola sin errores, modo claro y oscuro, y ancho de celular sin desborde horizontal. `.claude/launch.json` sirve la carpeta `dashboard/` en `localhost:8765`.
+
 **Forma de trabajar**
 - Hacé cambios **chicos y revisables**: una sección o un problema por vez. Preferí editar celdas puntuales antes que reescribir el notebook entero.
 - Antes de reestructurar mucho (mover código a `src/`, cambiar el orden de las secciones), proponé el plan y esperá confirmación.
@@ -219,4 +269,6 @@ Si se modifica el EDA, mantené este formato y verificá que los números de los
 - Librerías: `pandas`, `numpy`, `matplotlib`, `seaborn`, `pyarrow`, `requests`, `scikit-learn`, `scipy`, `xgboost`, `lightgbm`, `shap`.
 - Dependencias con versiones fijas en `requirements.txt`. Los comentarios del archivo explican cómo crear el entorno y el kernel "Python (TP IA)".
 - Todos los imports y constantes (`RANDOM_STATE`, `UMBRAL_RETRASO`, nombres de archivos) están en la sección "1. Configuración" de cada notebook: usalos en lugar de repetir valores.
+- El dashboard no necesita instalar nada: es HTML, CSS y JavaScript sin librerías.
+- El repositorio está en GitHub (`Guadacarro/TP_IA`, público). Vercel publica `dashboard/` desde ahí.
 - Pendiente: estructura de repo reproducible (FASE 8).

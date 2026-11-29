@@ -1,192 +1,78 @@
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th>Updated Header</th>
-      <th>Source Header</th>
-      <th>Data Type</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>FL_DATE</td>
-      <td>FlightDate</td>
-      <td>object</td>
-      <td>Flight Date (yyyymmdd)</td>
-    </tr>
-    <tr>
-      <td>AIRLINE_CODE</td>
-      <td>Reporting_Airline</td>
-      <td>object</td>
-      <td>Unique Carrier Code. When the same code has been used by multiple carriers, a numeric suffix is used for earlier users, for example, PA, PA(1), PA(2). Use this field for analysis across a range of years.</td>
-    </tr>
-    <tr>
-      <td>DOT_CODE</td>
-      <td>DOT_ID_Reporting_Airline</td>
-      <td>int64</td>
-      <td>An identification number assigned by US DOT to identify a unique airline (carrier). A unique airline (carrier) is defined as one holding and reporting under the same DOT certificate regardless of its Code, Name, or holding company/corporation.</td>
-    </tr>
-    <tr>
-      <td>FL_NUMBER</td>
-      <td>Flight_Number_Reporting_Airline</td>
-      <td>int64</td>
-      <td>Flight Number</td>
-    </tr>
-    <tr>
-      <td>ORIGIN</td>
-      <td>Origin</td>
-      <td>object</td>
-      <td>Origin Airport</td>
-    </tr>
-    <tr>
-      <td>ORIGIN_CITY</td>
-      <td>OriginCityName</td>
-      <td>object</td>
-      <td>Origin Airport, City Name</td>
-    </tr>
-    <tr>
-      <td>DEST</td>
-      <td>Dest</td>
-      <td>object</td>
-      <td>Destination Airport</td>
-    </tr>
-    <tr>
-      <td>DEST_CITY</td>
-      <td>DestCityName</td>
-      <td>object</td>
-      <td>Destination Airport, City Name</td>
-    </tr>
-    <tr>
-      <td>CRS_DEP_TIME</td>
-      <td>CRSDepTime</td>
-      <td>int64</td>
-      <td>CRS Departure Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>DEP_TIME</td>
-      <td>DepTime</td>
-      <td>float64</td>
-      <td>Actual Departure Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>DEP_DELAY</td>
-      <td>DepDelay</td>
-      <td>float64</td>
-      <td>Difference in minutes between scheduled and actual departure time. Early departures show negative numbers.</td>
-    </tr>
-    <tr>
-      <td>TAXI_OUT</td>
-      <td>TaxiOut</td>
-      <td>float64</td>
-      <td>Taxi Out Time, in Minutes</td>
-    </tr>
-    <tr>
-      <td>WHEELS_OFF</td>
-      <td>WheelsOff</td>
-      <td>float64</td>
-      <td>Wheels Off Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>WHEELS_ON</td>
-      <td>WheelsOn</td>
-      <td>float64</td>
-      <td>Wheels On Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>TAXI_IN</td>
-      <td>TaxiIn</td>
-      <td>float64</td>
-      <td>Taxi In Time, in Minutes</td>
-    </tr>
-    <tr>
-      <td>CRS_ARR_TIME</td>
-      <td>CRSArrTime</td>
-      <td>int64</td>
-      <td>CRS Arrival Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>ARR_TIME</td>
-      <td>ArrTime</td>
-      <td>float64</td>
-      <td>Actual Arrival Time (local time: hhmm)</td>
-    </tr>
-    <tr>
-      <td>ARR_DELAY</td>
-      <td>ArrDelay</td>
-      <td>float64</td>
-      <td>Difference in minutes between scheduled and actual arrival time. Early arrivals show negative numbers.</td>
-    </tr>
-    <tr>
-      <td>CANCELLED</td>
-      <td>Cancelled</td>
-      <td>float64</td>
-      <td>Cancelled Flight Indicator (1=Yes)</td>
-    </tr>
-    <tr>
-      <td>CANCELLATION_CODE</td>
-      <td>CancellationCode</td>
-      <td>object</td>
-      <td>Specifies The Reason For Cancellation</td>
-    </tr>
-    <tr>
-      <td>DIVERTED</td>
-      <td>Diverted</td>
-      <td>float64</td>
-      <td>Diverted Flight Indicator (1=Yes)</td>
-    </tr>
-    <tr>
-      <td>CRS_ELAPSED_TIME</td>
-      <td>CRSElapsedTime</td>
-      <td>float64</td>
-      <td>CRS Elapsed Time of Flight, in Minutes</td>
-    </tr>
-    <tr>
-      <td>ELAPSED_TIME</td>
-      <td>ActualElapsedTime</td>
-      <td>float64</td>
-      <td>Elapsed Time of Flight, in Minutes</td>
-    </tr>
-    <tr>
-      <td>AIR_TIME</td>
-      <td>AirTime</td>
-      <td>float64</td>
-      <td>Flight Time, in Minutes</td>
-    </tr>
-    <tr>
-      <td>DISTANCE</td>
-      <td>Distance</td>
-      <td>float64</td>
-      <td>Distance between airports (miles)</td>
-    </tr>
-    <tr>
-      <td>DELAY_DUE_CARRIER</td>
-      <td>CarrierDelay</td>
-      <td>float64</td>
-      <td>Carrier Delay, in Minutes</td>
-    </tr>
-    <tr>
-      <td>DELAY_DUE_WEATHER</td>
-      <td>WeatherDelay</td>
-      <td>float64</td>
-      <td>Weather Delay, in Minutes</td>
-    </tr>
-    <tr>
-      <td>DELAY_DUE_NAS</td>
-      <td>NASDelay</td>
-      <td>float64</td>
-      <td>National Air System Delay, in Minutes</td>
-    </tr>
-    <tr>
-      <td>DELAY_DUE_SECURITY</td>
-      <td>SecurityDelay</td>
-      <td>float64</td>
-      <td>Security Delay, in Minutes</td>
-    </tr>
-    <tr>
-      <td>DELAY_DUE_LATE_AIRCRAFT</td>
-      <td>LateAircraftDelay</td>
-      <td>float64</td>
-      <td>Late Aircraft Delay, in Minutes</td>
-    </tr>
-  </tbody>
-</table>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diccionario de datos</title>
+<!-- Generado a partir de dictionary.md: para cambiarlo, editar el .md y volver a generarlo. -->
+<style>
+:root { color-scheme: light; --fondo: #f6f6f3; --superficie: #fcfcfb; --texto: #0b0b0b; --secundario: #52514e; --linea: #e1e0d9; --leakage: #fbeceb; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --fondo: #0d0d0d; --superficie: #1a1a19; --texto: #f0efec; --secundario: #c3c2b7; --linea: #2c2c2a; --leakage: #3a2020; }
+}
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 12px; }
+h2 { font-size: 18px; margin: 32px 0 8px; }
+p { color: var(--secundario); max-width: 90ch; }
+code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--linea); padding: 1px 5px; border-radius: 4px; }
+.tabla { overflow-x: auto; background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+th { font-size: 12px; color: var(--secundario); white-space: nowrap; }
+td:first-child, td:nth-child(2) { white-space: nowrap; }
+tr.leakage td { background: var(--leakage); }
+</style>
+</head>
+<body>
+<main>
+<h1>Diccionario de datos — Dataset de vuelos</h1>
+<p>Columnas del dataset de Kaggle (<code>flights_sample_3m.csv</code>). La columna <strong>Nombre en el código</strong> es el nombre que usan los notebooks después de la traducción de <code>tp.ipynb</code> (sección 2.1). La columna <strong>Uso</strong> indica si la variable se puede usar para predecir o si solo se conoce después del vuelo (<em>leakage</em>): esas variables se usan en el EDA y para medir costos en la simulación, pero nunca entran al modelo ni al dashboard.</p>
+<div class="tabla"><table>
+<thead><tr><th>Columna</th><th>Nombre en el código</th><th>Columna (español)</th><th>Columna original</th><th>Tipo de dato</th><th>Uso</th><th>Descripción (español)</th></tr></thead>
+<tbody>
+<tr><td>FL_DATE</td><td><code>fecha_vuelo</code></td><td>Fecha de vuelo</td><td>FlightDate</td><td>object</td><td>Disponible antes del vuelo</td><td>Fecha del vuelo (aaaammdd)</td></tr>
+<tr><td>AIRLINE</td><td><code>aerolinea</code></td><td>Aerolínea</td><td>—</td><td>object</td><td>Disponible antes del vuelo</td><td>Nombre de la aerolínea</td></tr>
+<tr><td>AIRLINE_DOT</td><td><code>aerolinea_dot</code></td><td>Aerolínea (DOT)</td><td>—</td><td>object</td><td>Disponible antes del vuelo</td><td>Nombre de la aerolínea junto con su código DOT</td></tr>
+<tr><td>AIRLINE_CODE</td><td><code>codigo_aerolinea</code></td><td>Código de aerolínea</td><td>Reporting_Airline</td><td>object</td><td>Disponible antes del vuelo</td><td>Código único de aerolínea. Cuando el mismo código fue utilizado por múltiples aerolíneas, se agrega un sufijo numérico para las anteriores, por ejemplo, PA, PA(1), PA(2). Usar este campo para análisis a lo largo de varios años.</td></tr>
+<tr><td>DOT_CODE</td><td><code>codigo_dot</code></td><td>Código DOT</td><td>DOT_ID_Reporting_Airline</td><td>int64</td><td>Identificador</td><td>Número de identificación asignado por el DOT de EE.UU. para identificar una aerolínea única. Se define como aquella que opera y reporta bajo el mismo certificado DOT, sin importar su código, nombre o empresa matriz.</td></tr>
+<tr><td>FL_NUMBER</td><td><code>numero_vuelo</code></td><td>Número de vuelo</td><td>Flight_Number_Reporting_Airline</td><td>int64</td><td>Identificador</td><td>Número de vuelo</td></tr>
+<tr><td>ORIGIN</td><td><code>origen</code></td><td>Origen</td><td>Origin</td><td>object</td><td>Disponible antes del vuelo</td><td>Aeropuerto de origen</td></tr>
+<tr><td>ORIGIN_CITY</td><td><code>ciudad_origen</code></td><td>Ciudad de origen</td><td>OriginCityName</td><td>object</td><td>Disponible antes del vuelo</td><td>Aeropuerto de origen, nombre de la ciudad</td></tr>
+<tr><td>DEST</td><td><code>destino</code></td><td>Destino</td><td>Dest</td><td>object</td><td>Disponible antes del vuelo</td><td>Aeropuerto de destino</td></tr>
+<tr><td>DEST_CITY</td><td><code>ciudad_destino</code></td><td>Ciudad de destino</td><td>DestCityName</td><td>object</td><td>Disponible antes del vuelo</td><td>Aeropuerto de destino, nombre de la ciudad</td></tr>
+<tr><td>CRS_DEP_TIME</td><td><code>hora_salida_programada</code></td><td>Hora programada de salida</td><td>CRSDepTime</td><td>int64</td><td>Disponible antes del vuelo</td><td>Hora de salida programada según CRS (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>DEP_TIME</td><td><code>hora_salida_real</code></td><td>Hora real de salida</td><td>DepTime</td><td>float64</td><td>Leakage</td><td>Hora de salida real (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>DEP_DELAY</td><td><code>retraso_salida</code></td><td>Demora en salida</td><td>DepDelay</td><td>float64</td><td>Leakage (define el target)</td><td>Diferencia en minutos entre la hora de salida programada y la real. Las salidas anticipadas se muestran con números negativos. El target es <code>retrasado = retraso_salida &gt; 15</code>.</td></tr>
+<tr class="leakage"><td>TAXI_OUT</td><td><code>tiempo_rodaje_salida</code></td><td>Tiempo de rodaje (salida)</td><td>TaxiOut</td><td>float64</td><td>Leakage</td><td>Tiempo de rodaje en pista antes del despegue, en minutos</td></tr>
+<tr class="leakage"><td>WHEELS_OFF</td><td><code>despegue</code></td><td>Despegue</td><td>WheelsOff</td><td>float64</td><td>Leakage</td><td>Hora en que las ruedas dejan el suelo (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>WHEELS_ON</td><td><code>aterrizaje</code></td><td>Aterrizaje</td><td>WheelsOn</td><td>float64</td><td>Leakage</td><td>Hora en que las ruedas tocan el suelo (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>TAXI_IN</td><td><code>tiempo_rodaje_llegada</code></td><td>Tiempo de rodaje (llegada)</td><td>TaxiIn</td><td>float64</td><td>Leakage</td><td>Tiempo de rodaje en pista después del aterrizaje, en minutos</td></tr>
+<tr><td>CRS_ARR_TIME</td><td><code>hora_llegada_programada</code></td><td>Hora programada de llegada</td><td>CRSArrTime</td><td>int64</td><td>Disponible antes del vuelo</td><td>Hora de llegada programada según CRS (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>ARR_TIME</td><td><code>hora_llegada_real</code></td><td>Hora real de llegada</td><td>ArrTime</td><td>float64</td><td>Leakage</td><td>Hora de llegada real (hora local: hhmm)</td></tr>
+<tr class="leakage"><td>ARR_DELAY</td><td><code>retraso_llegada</code></td><td>Demora en llegada</td><td>ArrDelay</td><td>float64</td><td>Leakage</td><td>Diferencia en minutos entre la hora de llegada programada y la real. Las llegadas anticipadas se muestran con números negativos.</td></tr>
+<tr class="leakage"><td>CANCELLED</td><td><code>cancelado</code></td><td>Cancelado</td><td>Cancelled</td><td>float64</td><td>Leakage</td><td>Indicador de vuelo cancelado (1=Sí). Los cancelados se excluyen del target y del modelo.</td></tr>
+<tr class="leakage"><td>CANCELLATION_CODE</td><td><code>codigo_cancelacion</code></td><td>Código de cancelación</td><td>CancellationCode</td><td>object</td><td>Leakage</td><td>Especifica el motivo de la cancelación</td></tr>
+<tr class="leakage"><td>DIVERTED</td><td><code>desviado</code></td><td>Desviado</td><td>Diverted</td><td>float64</td><td>Leakage</td><td>Indicador de vuelo desviado (1=Sí). Los desviados se excluyen del target y del modelo.</td></tr>
+<tr><td>CRS_ELAPSED_TIME</td><td><code>duracion_programada</code></td><td>Duración programada</td><td>CRSElapsedTime</td><td>float64</td><td>Disponible antes del vuelo</td><td>Duración programada del vuelo según CRS, en minutos</td></tr>
+<tr class="leakage"><td>ELAPSED_TIME</td><td><code>duracion_real</code></td><td>Duración real</td><td>ActualElapsedTime</td><td>float64</td><td>Leakage</td><td>Duración real del vuelo, en minutos</td></tr>
+<tr class="leakage"><td>AIR_TIME</td><td><code>tiempo_en_aire</code></td><td>Tiempo en el aire</td><td>AirTime</td><td>float64</td><td>Leakage</td><td>Tiempo de vuelo en el aire, en minutos</td></tr>
+<tr><td>DISTANCE</td><td><code>distancia</code></td><td>Distancia</td><td>Distance</td><td>float64</td><td>Disponible antes del vuelo</td><td>Distancia entre aeropuertos (millas)</td></tr>
+<tr class="leakage"><td>DELAY_DUE_CARRIER</td><td><code>retraso_por_aerolinea</code></td><td>Demora por aerolínea</td><td>CarrierDelay</td><td>float64</td><td>Leakage</td><td>Demora atribuida a la aerolínea, en minutos</td></tr>
+<tr class="leakage"><td>DELAY_DUE_WEATHER</td><td><code>retraso_por_clima</code></td><td>Demora por clima</td><td>WeatherDelay</td><td>float64</td><td>Leakage</td><td>Demora atribuida al clima, en minutos</td></tr>
+<tr class="leakage"><td>DELAY_DUE_NAS</td><td><code>retraso_por_trafico_aereo</code></td><td>Demora por sistema aéreo</td><td>NASDelay</td><td>float64</td><td>Leakage</td><td>Demora atribuida al Sistema Aéreo Nacional, en minutos</td></tr>
+<tr class="leakage"><td>DELAY_DUE_SECURITY</td><td><code>retraso_por_seguridad</code></td><td>Demora por seguridad</td><td>SecurityDelay</td><td>float64</td><td>Leakage</td><td>Demora atribuida a seguridad, en minutos</td></tr>
+<tr class="leakage"><td>DELAY_DUE_LATE_AIRCRAFT</td><td><code>retraso_por_avion_tardio</code></td><td>Demora por aeronave tardía</td><td>LateAircraftDelay</td><td>float64</td><td>Leakage</td><td>Demora atribuida a la llegada tardía de la aeronave, en minutos</td></tr>
+</tbody></table></div>
+<h2>Variables de la segunda fuente: clima (Open-Meteo)</h2>
+<p>Clima diario del aeropuerto de origen, unido por <code>origen</code> + <code>fecha_vuelo</code>. Es el clima <strong>observado</strong>: en producción se usaría el pronóstico, y por eso el dashboard lo muestra como "clima previsto".</p>
+<div class="tabla"><table>
+<thead><tr><th>Nombre en el código</th><th>Tipo de dato</th><th>Descripción</th></tr></thead>
+<tbody>
+<tr><td><code>temperatura_media</code></td><td>float64</td><td>Temperatura media del día en el aeropuerto de origen (°C)</td></tr>
+<tr><td><code>precipitacion</code></td><td>float64</td><td>Precipitación total del día (mm). El dashboard la agrupa en sin lluvia (&lt; 1 mm), leve (1 a 5), media (5 a 20) y fuerte (≥ 20).</td></tr>
+<tr><td><code>viento_max</code></td><td>float64</td><td>Velocidad máxima del viento del día (km/h). El dashboard la agrupa en suave (&lt; 15 km/h), normal (15 a 35) y fuerte (&gt; 35).</td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Trabajo Final Integrador — Analítica de Negocios Avanzada (UCEMA, 2026)**
 
-MVP de un producto de datos que estima la **probabilidad de que un vuelo salga con más de 15 minutos de demora**. Combina vuelos domésticos de EE.UU. (Kaggle) con el clima diario de cada aeropuerto (Open-Meteo). El resultado se traduce en un semáforo de riesgo con acciones sugeridas para el equipo de operaciones.
+MVP de un producto de datos que estima la **probabilidad de que un vuelo salga con más de 15 minutos de demora**. Combina vuelos domésticos de EE.UU. (Kaggle) con el clima diario de cada aeropuerto (Open-Meteo). El resultado se traduce en un semáforo de riesgo con acciones sugeridas para el equipo de operaciones, que se muestra en un **dashboard web** presentado como producto de **Orvia**, *Inteligencia operativa para aerolíneas*.
 
 ## Contenido del repositorio
 
@@ -85,14 +85,14 @@ Las corridas siguientes leen esos archivos y ya no vuelven a cargar el CSV origi
 
 ## Cómo correr
 
-Los notebooks se corren **en este orden**, porque el segundo usa archivos que genera el primero.
+Los notebooks se corren **en este orden**, porque cada uno usa archivos que genera el anterior.
 
 1. **Abrir Jupyter desde la carpeta del repositorio.** Las rutas de los archivos son relativas a esa carpeta.
 2. **Correr `tp.ipynb`:**
    - Elegir el kernel **"Python (TP IA)"**.
    - Ejecutar todo con *Kernel → Restart Kernel and Run All Cells* (o *Restart* + *Run All* en VS Code).
    - Las celdas se tienen que correr **de arriba hacia abajo**: cada sección usa variables de las anteriores.
-   - Las secciones más lentas son la selección de variables (RFECV, 6.2) y las búsquedas de hiperparámetros (6.4 a 6.6).
+   - Las secciones más lentas son la selección de variables (RFECV, 6.2) y las búsquedas de hiperparámetros (6.4 a 6.6). El notebook completo tarda unos 30 minutos.
 3. **Correr `simulacion_impacto.ipynb`** con el mismo kernel y *Run All*. Lee las predicciones que exportó `tp.ipynb` en la sección 6.11.
 4. **Correr `dashboard_datos.ipynb`** con el mismo kernel y *Run All*. Une las salidas de los dos notebooks anteriores y genera el dashboard (`dashboard/index.html`). Tarda unos segundos.
 
@@ -124,10 +124,15 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
 - Los íconos **i** explican los términos (score de riesgo, tasa del nivel, costo esperado, ahorro neto e ingreso futuro protegido).
 - **"Hoy" de la demo:** el dashboard simula que hoy es el 21/12/2022 y muestra los vuelos de los 5 días siguientes, que es el horizonte del modelo. Para usar otra fecha, cambiar `FECHA_HOY` en la sección 10 de `dashboard_datos.ipynb` y volver a correrlo.
 - **Cambiar el diseño:** editar `dashboard/plantilla.html` y volver a correr `dashboard_datos.ipynb`. No hay que editar `index.html` a mano, porque se regenera.
+- **Origen de los datos que muestra:**
+  - el score, el nivel y los factores salen del modelo (`tp.ipynb`), con los vuelos de test;
+  - los **pasajeros, la ocupación y los costos** salen de la simulación de impacto, así que son **datos sintéticos** generados con supuestos documentados. En el dashboard se presentan como datos de la operación;
+  - el **clima** es el observado ese día (Open-Meteo), y se muestra como "clima previsto" porque en producción se usaría el pronóstico;
+  - el ahorro es un **valor esperado** (tasa de demora del nivel × costo medio de una demora). El ahorro real de cada vuelo se carga en la página Decisiones.
 
 ### Publicación en Vercel
 
-1. Hacer push de la carpeta `dashboard/` a GitHub.
+1. Hacer push de la carpeta `dashboard/` a GitHub. `index.html` tiene que estar en el repositorio, porque Vercel no corre los notebooks.
 2. En [vercel.com](https://vercel.com), entrar con la cuenta de GitHub y elegir **Add New → Project**.
 3. Importar el repositorio y configurar:
    - **Framework Preset:** Other
@@ -138,7 +143,7 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
 ## Reproducibilidad
 
 - **Semilla fija:** todo lo que tiene aleatoriedad (muestreo, split, validación cruzada, modelos) usa `random_state = 42`. Con las mismas versiones de `requirements.txt`, los resultados se repiten.
-- **Configuración centralizada:** las constantes del proyecto (umbral de demora, horizonte de predicción, umbrales del semáforo, nombres de archivos) están en la sección **1. Configuración** de `tp.ipynb`.
+- **Configuración centralizada:** las constantes de cada notebook (umbral de demora, horizonte de predicción, umbrales del semáforo, supuestos de costos, "hoy" del dashboard, nombres de archivos) están en su sección **1. Configuración**. El "hoy" del dashboard (`FECHA_HOY`) está en la sección 10 de `dashboard_datos.ipynb`.
 - **Sin leakage:** las variables que solo se conocen después del vuelo se excluyen del modelo, las tasas históricas se calculan solo con el pasado de los vuelos de train, y todo lo que usa el target se ajusta solo con train.
 - **Datos sintéticos separados:** la simulación de impacto guarda sus datos en `generated/sintetico/`, con prefijo `sintetico_`, y nunca se mezclan con los datos reales.
 
@@ -148,3 +153,6 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
 - **`FileNotFoundError: flights_sample_3m.csv`:** falta el dataset de Kaggle en la carpeta raíz (ver [Datos](#datos)).
 - **`FileNotFoundError: generated/predicciones_test.csv`** en la simulación: primero hay que correr `tp.ipynb` completo.
 - **`ModuleNotFoundError`:** el notebook está usando otro kernel. Elegir "Python (TP IA)" o volver a instalar `requirements.txt` en el entorno activo.
+- **`FileNotFoundError` en `dashboard_datos.ipynb`:** faltan las salidas de los notebooks anteriores. Correr primero `tp.ipynb` y después `simulacion_impacto.ipynb`.
+- **El dashboard dice "Faltan los datos":** se abrió `plantilla.html` en lugar de `index.html`, o `index.html` no se generó. Correr `dashboard_datos.ipynb`.
+- **El dashboard no muestra un cambio recién hecho:** el navegador guardó la versión anterior. Recargar sin caché (Ctrl + Shift + R).
