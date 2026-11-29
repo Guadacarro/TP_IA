@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alertas de demora</title>
-<meta name="description" content="Semáforo de riesgo de demora por vuelo, factores que explican cada alerta, acciones sugeridas y su impacto.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='5' fill='%23222'/%3E%3Ccircle cx='16' cy='9' r='3.5' fill='%23d03b3b'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23fab219'/%3E%3Ccircle cx='16' cy='23' r='3.5' fill='%230ca30c'/%3E%3C/svg%3E">
+<title>Orvia · Alertas de demora</title>
+<meta name="description" content="Orvia, inteligencia operativa para aerolíneas: semáforo de riesgo de demora por vuelo, factores que explican cada alerta, acciones sugeridas, impacto y registro de decisiones.">
+<!-- Ícono de la marca (marca/orvia_icono.svg) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Crect width='140' height='140' rx='28' fill='%230B1F3A'/%3E%3Cg transform='translate(14 14) scale(0.933)'%3E%3Cellipse cx='60' cy='60' rx='56' ry='17' fill='none' stroke='%233CC4E4' stroke-width='3' transform='rotate(-24 60 60)'/%3E%3Cpath d='M98.64 49.65 A40 40 0 1 1 80 25.36' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M111.2 37.2 A56 17 -24 0 1 8.8 82.8' fill='none' stroke='%230B1F3A' stroke-width='8'/%3E%3Cpath d='M111.2 37.2 A56 17 -24 0 1 8.8 82.8' fill='none' stroke='%233CC4E4' stroke-width='3'/%3E%3Ccircle cx='92.7' cy='32.7' r='7.5' fill='%233CC4E4'/%3E%3C/g%3E%3C/svg%3E">
 <!-- Plantilla del dashboard. dashboard_datos.ipynb reemplaza el marcador de datos y genera index.html. -->
 <style>
 :root {
@@ -19,8 +20,9 @@
   --grid: #e1e0d9;
   --axis: #c3c2b7;
   --border: rgba(11, 11, 11, 0.10);
-  --accent: #2a78d6;
-  --accent-ink: #1c5cab;
+  --accent: #1683A3;
+  --accent-suave: #cdeef6;
+  --accent-texto: #FFFFFF;
   --positivo: #2a78d6;
   --negativo: #e34948;
   --ok-text: #006300;
@@ -42,8 +44,9 @@
     --grid: #2c2c2a;
     --axis: #383835;
     --border: rgba(255, 255, 255, 0.10);
-    --accent: #3987e5;
-    --accent-ink: #86b6ef;
+    --accent: #3CC4E4;
+    --accent-suave: #12475a;
+    --accent-texto: #0B1F3A;
     --positivo: #3987e5;
     --negativo: #e66767;
     --ok-text: #0ca30c;
@@ -61,8 +64,9 @@
   --grid: #2c2c2a;
   --axis: #383835;
   --border: rgba(255, 255, 255, 0.10);
-  --accent: #3987e5;
-  --accent-ink: #86b6ef;
+  --accent: #3CC4E4;
+  --accent-suave: #12475a;
+  --accent-texto: #0B1F3A;
   --positivo: #3987e5;
   --negativo: #e66767;
   --ok-text: #0ca30c;
@@ -80,40 +84,45 @@ body {
 button, select, input { font: inherit; color: inherit; }
 .contenedor { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 
-/* Encabezado */
+/* Encabezado con los colores de la marca Orvia (azul marino y cian), igual en modo claro y oscuro */
 header.barra {
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--border);
+  --marca-fondo: #0B1F3A; --marca-cian: #3CC4E4; --marca-texto: #FFFFFF; --marca-suave: #A9B8CC;
+  background: var(--marca-fondo); color: var(--marca-texto);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   position: sticky; top: 0; z-index: 20;
 }
 .barra-top { display: flex; align-items: center; gap: 16px; padding-top: 14px; }
-.marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .marca svg { flex: none; }
-.marca h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
-.marca p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.marca h1 { font-size: 17px; margin: 0; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.marca .nombre-marca { font-size: 21px; letter-spacing: 0.04em; font-weight: 600; }
+.marca .separador { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.28); }
+.marca .producto { font-weight: 500; color: var(--marca-texto); }
+.marca p { margin: 2px 0 0; font-size: 13px; color: var(--marca-suave); }
 .espacio { flex: 1; }
 .boton-icono {
-  border: 1px solid var(--border); background: var(--surface-1); border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22); background: transparent; color: var(--marca-texto); border-radius: 8px;
   width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; flex: none;
 }
-.boton-icono:hover { background: var(--surface-2); }
+.boton-icono:hover { background: rgba(255, 255, 255, 0.10); }
 nav.pestanas { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
 nav.pestanas button {
-  border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--text-secondary);
+  border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--marca-suave);
   border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 550;
 }
-nav.pestanas button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
-nav.pestanas button:hover { color: var(--text-primary); }
+nav.pestanas button[aria-selected="true"] { color: var(--marca-texto); border-bottom-color: var(--marca-cian); }
+nav.pestanas button:hover { color: var(--marca-texto); }
+nav.pestanas button:focus-visible, .boton-icono:focus-visible { outline: 2px solid var(--marca-cian); outline-offset: 2px; }
 
 /* Filtros */
 .filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; padding: 18px 0 6px; }
 .campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .campo > span { font-size: 12px; color: var(--text-secondary); font-weight: 550; }
-select, input[type="search"] {
+select, input[type="search"], input[type="text"], input[type="number"] {
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
   padding: 7px 10px; min-height: 36px; max-width: 100%;
 }
-select { min-width: 220px; }
+.filtros select { min-width: 200px; }
 .segmentado { display: flex; flex-wrap: wrap; gap: 4px; }
 .segmentado button {
   border: 1px solid var(--border); background: var(--surface-1); border-radius: 999px;
@@ -121,14 +130,35 @@ select { min-width: 220px; }
 }
 .segmentado button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
 .segmentado button:hover:not([aria-pressed="true"]) { background: var(--surface-2); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; min-height: 36px; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
 
-main { padding-bottom: 48px; }
+main { padding-bottom: 32px; }
+.aviso-legal { color: var(--text-muted); font-size: 12px; line-height: 1.6; padding-top: 14px; padding-bottom: 28px; border-top: 1px solid var(--grid); }
+.aviso-legal .firma { color: var(--text-secondary); letter-spacing: 0.04em; }
 section.pagina { display: none; }
 section.pagina.activa { display: block; }
-h2 { font-size: 20px; margin: 22px 0 4px; letter-spacing: -0.01em; }
-.bajada { color: var(--text-secondary); margin: 0 0 16px; max-width: 75ch; }
+h2 { font-size: 20px; margin: 22px 0 16px; letter-spacing: -0.01em; }
+.bajada { color: var(--text-secondary); margin: -10px 0 16px; max-width: 80ch; }
 h3 { font-size: 15px; margin: 0; font-weight: 650; }
 .nota { font-size: 13px; color: var(--text-secondary); }
+
+/* Explicaciones al pasar el mouse (o con el teclado) */
+.info {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  border: 1px solid var(--text-muted); color: var(--text-muted); font-size: 10px; font-weight: 700;
+  font-style: normal; cursor: help; position: relative; vertical-align: 1px; margin-left: 4px; line-height: 1;
+}
+.info::after {
+  content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16); font-size: 12.5px; font-weight: 400; line-height: 1.4;
+  text-transform: none; letter-spacing: 0; white-space: normal; text-align: left;
+  display: none; z-index: 30; pointer-events: none;
+}
+/* Solo existe mientras se muestra: oculto no debe ocupar lugar (en celular ensanchaba la página) */
+.info:hover::after, .info:focus::after { display: block; }
 
 /* Tarjetas y estadísticas */
 .panel {
@@ -144,8 +174,8 @@ h3 { font-size: 15px; margin: 0; font-weight: 650; }
   #stats-impacto { grid-template-columns: 2fr repeat(4, 1fr); }
   .hero .valor { font-size: 48px; }
 }
-#tabla-niveles th, #tabla-niveles td { padding: 9px 6px; }
 .cabecera-panel { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.grilla-graficos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
 
 /* Nivel del semáforo: punto de color + texto (el color nunca va solo) */
 .nivel { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
@@ -160,13 +190,18 @@ h3 { font-size: 15px; margin: 0; font-weight: 650; }
 /* Gráficos */
 .grafico { position: relative; width: 100%; }
 .grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+#grafico-dias svg { max-height: 280px; }
 .grafico text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .grafico .grid { stroke: var(--grid); stroke-width: 1; }
 .grafico .base { stroke: var(--axis); stroke-width: 1; }
 .grafico .valor-barra { fill: var(--text-secondary); font-size: 12px; }
-.grafico .etiqueta-barra { fill: var(--text-primary); font-size: 12px; }
-.grafico .hit { fill: transparent; cursor: default; }
-.grafico .hit:hover + g rect, .grafico g.columna:hover rect { opacity: 0.85; }
+.grafico .etiqueta-barra { fill: var(--text-primary); font-size: 10.5px; }
+.grafico .etiqueta-dia { fill: var(--text-secondary); font-size: 12px; }
+.grafico .etiqueta-dia.sel { fill: var(--text-primary); font-weight: 700; }
+.grafico .hit { fill: transparent; }
+.grafico .hit.clic { cursor: pointer; }
+.grafico g.columna:hover path, .grafico g.columna:hover rect:not(.hit) { opacity: 0.85; }
+.grafico g.atenuada path, .grafico g.atenuada rect:not(.hit) { opacity: 0.3; }
 .tooltip {
   position: absolute; pointer-events: none; z-index: 5; min-width: 160px; max-width: 260px;
   background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
@@ -176,35 +211,49 @@ h3 { font-size: 15px; margin: 0; font-weight: 650; }
 .tooltip .t-fila { display: flex; justify-content: space-between; gap: 12px; }
 .tooltip .t-fila span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
 
-/* Barra segmentada del semáforo */
+/* Barras de avance y barra segmentada */
 .segbar { display: flex; gap: 2px; height: 28px; margin: 10px 0 10px; }
 .segbar div {
   border-radius: 4px; display: flex; align-items: center; padding: 0 8px; min-width: 2px;
   font-size: 12px; font-weight: 650; color: #fff; overflow: hidden; white-space: nowrap;
 }
 .segbar div[data-n="Amarillo"] { color: #0b0b0b; }
+.avance { height: 8px; border-radius: 4px; background: var(--accent-suave); overflow: hidden; margin: 8px 0 6px; }
+.avance div { height: 100%; background: var(--accent); border-radius: 4px; }
+.avance-num { font-size: 26px; font-weight: 650; }
+.avance-num small { font-size: 15px; color: var(--text-muted); font-weight: 500; }
+.lista-datos { display: grid; gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 13px; }
+.lista-datos div { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+.lista-datos div span:last-child { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Tablas */
 .tabla-scroll { overflow-x: auto; border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: top; }
 th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
 th[data-orden] { cursor: pointer; user-select: none; }
 th[data-orden]:hover { color: var(--text-primary); }
 th .flecha { color: var(--accent); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tbody tr { cursor: pointer; }
-tbody tr:hover { background: var(--surface-2); }
+tbody tr.clic { cursor: pointer; }
+tbody tr.clic:hover { background: var(--surface-2); }
+tbody tr.resaltada { background: var(--surface-2); outline: 2px solid var(--accent); outline-offset: -2px; }
+#tabla-niveles th, #tabla-niveles td { padding: 9px 6px; }
+#tabla-aeropuertos td, #tabla-aeropuertos th { padding: 7px 8px; }
 .ruta { font-weight: 600; }
 .ciudad { color: var(--text-muted); font-size: 12px; }
 .clima { color: var(--text-secondary); }
 .clima .alerta-clima { display: block; font-size: 12px; color: var(--text-muted); }
+.accion-corta { font-size: 13px; color: var(--text-secondary); }
 .mas { display: flex; justify-content: center; margin-top: 12px; }
 .boton {
   border: 1px solid var(--border); background: var(--surface-1); border-radius: 8px;
-  padding: 7px 14px; cursor: pointer; font-weight: 550;
+  padding: 7px 14px; cursor: pointer; font-weight: 550; white-space: nowrap;
 }
 .boton:hover { background: var(--surface-2); }
+.boton.primario { background: var(--accent); border-color: var(--accent); color: var(--accent-texto); }
+.boton.primario:hover { filter: brightness(1.08); }
+.boton.chico { padding: 4px 10px; font-size: 13px; }
 
 /* Tarjetas de alerta */
 .alertas { display: grid; gap: 12px; }
@@ -221,6 +270,11 @@ tbody tr:hover { background: var(--surface-2); }
 .alerta .cabecera { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .alerta .cabecera .vuelo { font-size: 17px; font-weight: 700; }
 .alerta .cabecera .meta { color: var(--text-secondary); font-size: 14px; }
+.etiqueta-chica {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-secondary); white-space: nowrap;
+}
+.etiqueta-chica.urgente { background: var(--text-primary); color: var(--surface-1); }
 .score .numero { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
 .score .numero small { font-size: 15px; font-weight: 500; color: var(--text-muted); }
 .score .rotulo { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
@@ -244,23 +298,33 @@ tbody tr:hover { background: var(--surface-2); }
 .cuentas div span:last-child { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; white-space: nowrap; }
 .cuentas .total span { color: var(--text-primary); font-weight: 650; }
 .positivo { color: var(--ok-text) !important; }
-.revisar { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.negativo { color: var(--negativo) !important; }
+.pie-alerta { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.revisar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
 .revisar input { width: 16px; height: 16px; accent-color: var(--accent); }
-.vacio { padding: 32px; text-align: center; color: var(--text-secondary); }
+.vacio { padding: 32px; text-align: center; color: var(--text-secondary); white-space: normal; }
+
+/* Registro de decisiones */
+.barra-herramientas { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.barra-herramientas .grupo { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+#tabla-decisiones select { min-width: 200px; }
+#tabla-decisiones input[type="text"] { width: 220px; }
+#tabla-decisiones input[type="number"] { width: 130px; text-align: right; }
+#tabla-decisiones td { vertical-align: middle; }
+.guardado { font-size: 12px; color: var(--text-muted); }
 
 .dos-columnas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 .insight { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 10px 0 0; color: var(--text-secondary); }
 .insight strong { color: var(--text-primary); }
-footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
 
 @media (max-width: 900px) {
   .alerta { grid-template-columns: 1fr; gap: 14px; }
-  .dos-columnas { grid-template-columns: 1fr; }
+  .dos-columnas, .grilla-graficos { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .contenedor { padding: 0 16px; }
   .marca p { display: none; }
-  select { min-width: 0; width: 100%; }
+  .filtros select { min-width: 0; width: 100%; }
   .campo { width: 100%; }
   .hero .valor { font-size: 34px; }
   .stat .valor { font-size: 22px; }
@@ -276,9 +340,16 @@ footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
   <div class="contenedor">
     <div class="barra-top">
       <div class="marca">
-        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="5" fill="currentColor" opacity=".85"/><circle cx="16" cy="9" r="3.5" fill="#d03b3b"/><circle cx="16" cy="16" r="3.5" fill="#fab219"/><circle cx="16" cy="23" r="3.5" fill="#0ca30c"/></svg>
+        <!-- Isotipo de Orvia, versión para fondo oscuro (marca/orvia_logo_oscuro.svg) -->
+        <svg class="isotipo" width="38" height="38" viewBox="0 0 120 120" aria-hidden="true">
+          <ellipse cx="60" cy="60" rx="56" ry="17" fill="none" stroke="#3CC4E4" stroke-width="3" transform="rotate(-24 60 60)"/>
+          <path d="M98.64 49.65 A40 40 0 1 1 80 25.36" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+          <path d="M111.2 37.2 A56 17 -24 0 1 8.8 82.8" fill="none" stroke="#0B1F3A" stroke-width="8"/>
+          <path d="M111.2 37.2 A56 17 -24 0 1 8.8 82.8" fill="none" stroke="#3CC4E4" stroke-width="3"/>
+          <circle cx="92.7" cy="32.7" r="7.5" fill="#3CC4E4"/>
+        </svg>
         <div>
-          <h1>Alertas de demora</h1>
+          <h1><span class="nombre-marca">Orvia</span><span class="separador" aria-hidden="true"></span><span class="producto">Alertas de demora</span></h1>
           <p id="subtitulo"></p>
         </div>
       </div>
@@ -288,31 +359,39 @@ footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
       </button>
     </div>
     <nav class="pestanas" role="tablist" aria-label="Páginas del dashboard">
-      <button role="tab" data-pagina="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-pagina="general" aria-selected="true">General</button>
       <button role="tab" data-pagina="semaforo" aria-selected="false">Semáforo de riesgo</button>
       <button role="tab" data-pagina="impacto" aria-selected="false">Impacto</button>
+      <button role="tab" data-pagina="decisiones" aria-selected="false">Decisiones</button>
     </nav>
   </div>
 </header>
 
 <main class="contenedor">
   <div class="filtros">
+    <label class="campo"><span>Aerolínea</span><select id="filtro-aerolinea"></select></label>
     <label class="campo"><span>Ciudad de origen</span><select id="filtro-ciudad"></select></label>
-    <div class="campo"><span>Día de salida</span><div class="segmentado" id="filtro-dia" role="group" aria-label="Día de salida"></div></div>
+    <div class="campo"><span>Salidas de los próximos 5 días</span><div class="segmentado" id="filtro-dia" role="group" aria-label="Día de salida"></div></div>
   </div>
 
-  <!-- Página 1: Overview -->
-  <section class="pagina activa" id="pagina-overview" role="tabpanel">
+  <!-- Página 1: General -->
+  <section class="pagina activa" id="pagina-general" role="tabpanel">
     <h2>Vuelos programados</h2>
-    <p class="bajada" id="bajada-overview"></p>
-    <div class="grilla-stats" id="stats-overview"></div>
-    <div class="panel" style="margin-bottom:16px">
-      <div class="cabecera-panel">
-        <h3>Vuelos por hora de salida y nivel de riesgo</h3>
-        <div class="leyenda" id="leyenda-horas"></div>
+    <p class="bajada" id="bajada-general"></p>
+    <div class="grilla-stats" id="stats-general"></div>
+    <div class="grilla-graficos">
+      <div class="panel">
+        <div class="cabecera-panel"><h3>Alertas por día de salida</h3></div>
+        <div class="grafico" id="grafico-dias"></div>
+        <div class="leyenda" id="leyenda-dias" style="margin-top:8px"></div>
       </div>
-      <div class="grafico" id="grafico-horas"></div>
-      <p class="insight" id="insight-horas"></p>
+      <div class="panel">
+        <div class="cabecera-panel">
+          <h3>Vuelos por hora de salida y nivel de riesgo</h3>
+          <div class="leyenda" id="leyenda-horas"></div>
+        </div>
+        <div class="grafico" id="grafico-horas"></div>
+      </div>
     </div>
     <div class="panel">
       <div class="cabecera-panel">
@@ -327,21 +406,60 @@ footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
   <!-- Página 2: Semáforo de riesgo -->
   <section class="pagina" id="pagina-semaforo" role="tabpanel">
     <h2>Semáforo de riesgo de demora</h2>
-    <p class="bajada">Vuelos ordenados por prioridad: primero los rojos y, dentro de cada nivel, por score de riesgo. Cada alerta muestra los factores que la explican y las acciones sugeridas con su costo.</p>
     <div class="panel" style="margin-bottom:16px">
       <div class="cabecera-panel"><h3>Vuelos por nivel</h3><span class="nota" id="nota-niveles"></span></div>
       <div class="segbar" id="segbar" role="img"></div>
       <div class="leyenda" id="leyenda-niveles"></div>
     </div>
+    <div class="dos-columnas">
+      <div class="panel">
+        <div class="cabecera-panel"><h3>Avance de la revisión</h3></div>
+        <div id="avance-revision"></div>
+      </div>
+      <div class="panel">
+        <div class="cabecera-panel"><h3>Dónde se concentra el riesgo</h3><span class="nota">Clic en un aeropuerto para filtrarlo</span></div>
+        <div class="tabla-scroll"><table id="tabla-aeropuertos"></table></div>
+      </div>
+    </div>
     <div class="filtros" style="padding-top:0">
       <div class="campo"><span>Niveles</span><div class="segmentado" id="filtro-nivel" role="group" aria-label="Niveles a mostrar"></div></div>
-      <label class="campo"><span>Buscar vuelo</span><input type="search" id="buscar" placeholder="Ej.: WN 1234" autocomplete="off"></label>
+      <label class="campo"><span>Ordenar por</span>
+        <select id="orden-alertas">
+          <option value="prioridad">Prioridad (nivel y score)</option>
+          <option value="salida">Más próximos a salir</option>
+          <option value="conexion">Pasajeros con conexión</option>
+          <option value="ahorro">Ahorro esperado</option>
+        </select>
+      </label>
+      <label class="campo"><span>Buscar vuelo</span><input type="search" id="buscar" placeholder="Ej.: WN 1234 u ORD" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="solo-pendientes"> Solo sin revisar</label>
     </div>
     <div class="alertas" id="lista-alertas"></div>
     <div class="mas" id="mas-alertas"></div>
   </section>
 
-  <!-- Página 3: Impacto -->
+  <!-- Página 3: Decisiones -->
+  <section class="pagina" id="pagina-decisiones" role="tabpanel">
+    <h2>Registro de decisiones</h2>
+    <p class="bajada">Qué hizo operaciones con cada alerta. El ahorro del dashboard es una estimación: después del vuelo se carga el ahorro real para compararlo.</p>
+    <div class="grilla-stats" id="stats-decisiones"></div>
+    <div class="panel">
+      <div class="barra-herramientas">
+        <div class="grupo">
+          <div class="campo"><span>Mostrar</span><div class="segmentado" id="filtro-estado" role="group" aria-label="Estado de la decisión"></div></div>
+        </div>
+        <div class="grupo">
+          <button class="boton primario" type="button" id="descargar-csv">Descargar decisiones (CSV)</button>
+          <button class="boton" type="button" id="borrar-decisiones">Borrar registros</button>
+        </div>
+      </div>
+      <div class="tabla-scroll"><table id="tabla-decisiones"></table></div>
+      <div class="mas" id="mas-decisiones"></div>
+      <p class="nota" style="margin:12px 0 0">Los registros se guardan en este navegador. Descargá el CSV para conservarlos o compartirlos.</p>
+    </div>
+  </section>
+
+  <!-- Página 4: Impacto -->
   <section class="pagina" id="pagina-impacto" role="tabpanel">
     <h2>Impacto del semáforo</h2>
     <p class="bajada" id="bajada-impacto"></p>
@@ -364,7 +482,10 @@ footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
     </div>
   </section>
 </main>
-<footer class="contenedor" id="pie"></footer>
+<footer class="contenedor aviso-legal">
+  <strong class="firma">Orvia</strong> · Inteligencia operativa para aerolíneas<br>
+  Los costos y ahorros son estimaciones basadas en datos históricos. Los niveles de riesgo surgen de un modelo predictivo y expresan probabilidades, no certezas. Las acciones son sugerencias de apoyo a la decisión: la evaluación final corresponde al equipo de operaciones.
+</footer>
 
 <script>
 const DATOS = /*__DATOS__*/null;
@@ -390,6 +511,8 @@ const DATOS = /*__DATOS__*/null;
     if (abs >= 1e4) return `${signo}USD ${fmtEntero.format(abs / 1e3)} mil`;
     return usd(x);
   };
+  // Color de un ahorro: verde si es positivo, rojo si es negativo (se ignoran los centavos)
+  const claseAhorro = x => x > 0.5 ? 'positivo' : x < -0.5 ? 'negativo' : '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -397,17 +520,36 @@ const DATOS = /*__DATOS__*/null;
   const fecha = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };
   const fechaLarga = iso => { const f = fecha(iso); return `${DIAS[f.getUTCDay()]} ${f.getUTCDate()} de ${MESES[f.getUTCMonth()]} de ${f.getUTCFullYear()}`; };
   const fechaCorta = iso => { const f = fecha(iso); return `${DIAS_CORTOS[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`; };
+  const diasHasta = iso => Math.round((fecha(iso) - fecha(DATOS.meta.hoy)) / 864e5);
+  const textoSalida = iso => { const d = diasHasta(iso); return d === 1 ? 'Sale mañana' : `Sale en ${d} días`; };
+
+  // Explicaciones de los términos, al pasar el mouse sobre el ícono "i"
+  const AYUDA = {
+    score: 'Ordena los vuelos de 0 a 100 según el riesgo de demora que estima el modelo. No es una probabilidad: para eso está la tasa del nivel.',
+    tasa: 'Porcentaje de los vuelos de este nivel que salieron con más de 15 minutos de demora en los datos históricos.',
+    costo: 'Costo de la demora ponderado por la chance de que ocurra: tasa del nivel × costo medio de una demora (operativo, compensaciones y reubicación de pasajeros que pierden la conexión).',
+    ahorro: 'Costo esperado sin acciones menos costo esperado con acciones (incluido lo que cuestan). Es una estimación: el ahorro real se conoce después del vuelo.',
+    ingreso: 'Ingreso por pasajes futuros que no se pierde porque las acciones reducen la chance de que el pasajero deje de volar con la aerolínea. No se suma al ahorro.',
+  };
+  const info = clave => `<i class="info" tabindex="0" role="note" aria-label="${esc(AYUDA[clave])}" data-tip="${esc(AYUDA[clave])}">i</i>`;
 
   const NIVELES = DATOS.meta.niveles;                 // Rojo, Naranja, Amarillo, Verde
   const INFO_NIVEL = Object.fromEntries(DATOS.niveles.map(n => [n.nivel, n]));
+  const ACCION_CORTA = { Rojo: 'Aviso + reasignación', Naranja: 'Aviso + monitoreo', Amarillo: 'Aviso a pasajeros', Verde: 'Sin acción' };
   const nivelHTML = n => `<span class="nivel" data-n="${n}">${n}</span>`;
   const colorNivel = n => `var(--${n.toLowerCase()})`;
+  const clave = v => `${v.fecha}|${v.vuelo}|${v.origen}`;
   const vuelos = DATOS.vuelos.map((v, i) => ({ ...v, id: i }));
+  vuelos.forEach(v => { v.clave = clave(v); });
+  const factorBase = f => (f || '').replace(/ \(.*\)$/, '');
 
-  // ---------- Preferencias del visitante (solo comodidad; la página funciona sin ellas) ----------
-  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+  // ---------- Almacenamiento en el navegador (la página funciona igual sin él) ----------
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const leer = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } };
-  const revisados = new Set(leer('revisados', []));
+  const revisados = new Set(leer('revisados_v2', []));
+  const decisiones = leer('decisiones_v1', {});        // clave del vuelo -> {decision, motivo, ahorro_real, registrado}
+  const tieneDecision = v => Boolean(decisiones[v.clave]?.decision);
+  const estaRevisado = v => revisados.has(v.clave) || tieneDecision(v);
 
   const temaGuardado = leer('tema', null);
   if (temaGuardado) document.documentElement.dataset.theme = temaGuardado;
@@ -422,33 +564,52 @@ const DATOS = /*__DATOS__*/null;
 
   // ---------- Estado ----------
   const estado = {
-    pagina: 'overview', ciudad: '', dia: '', niveles: new Set(['Rojo', 'Naranja', 'Amarillo']),
-    busqueda: '', orden: { col: 'prioridad', asc: true }, limiteTabla: 60, limiteAlertas: 30, resaltado: null,
+    pagina: 'general', aerolinea: '', ciudad: '', dia: '', niveles: new Set(['Rojo', 'Naranja', 'Amarillo']),
+    busqueda: '', ordenAlertas: 'prioridad', soloPendientes: false, estadoDecision: 'todas',
+    orden: { col: 'prioridad', asc: true }, limiteTabla: 60, limiteAlertas: 30, limiteDecisiones: 50,
+    resaltado: null, resaltadoDecision: null,
   };
-  const filtrados = () => vuelos.filter(v => (!estado.ciudad || v.ciudad_origen === estado.ciudad) && (!estado.dia || v.fecha === estado.dia));
+  const reiniciarLimites = () => { estado.limiteTabla = 60; estado.limiteAlertas = 30; estado.limiteDecisiones = 50; };
+  const sinDia = () => vuelos.filter(v => (!estado.aerolinea || v.aerolinea === estado.aerolinea) && (!estado.ciudad || v.ciudad_origen === estado.ciudad));
+  const filtrados = () => sinDia().filter(v => !estado.dia || v.fecha === estado.dia);
+  const ordenPrioridad = (a, b) => a.prioridad_nivel - b.prioridad_nivel || b.score_riesgo - a.score_riesgo || a.fecha.localeCompare(b.fecha);
 
   // ---------- Encabezado y filtros ----------
   document.getElementById('subtitulo').textContent =
     `Hoy: ${fechaLarga(DATOS.meta.hoy)} · vuelos de los próximos ${DATOS.meta.horizonte_dias} días`;
 
+  const selAerolinea = document.getElementById('filtro-aerolinea');
   const selCiudad = document.getElementById('filtro-ciudad');
-  const conteoCiudad = {};
-  vuelos.forEach(v => { conteoCiudad[v.ciudad_origen] = (conteoCiudad[v.ciudad_origen] || 0) + 1; });
-  selCiudad.innerHTML = `<option value="">Todas las ciudades (${fmtEntero.format(vuelos.length)} vuelos)</option>` +
-    Object.keys(conteoCiudad).sort((a, b) => a.localeCompare(b, 'es')).map(c => `<option value="${esc(c)}">${esc(c)} (${conteoCiudad[c]})</option>`).join('');
-  selCiudad.addEventListener('change', () => { estado.ciudad = selCiudad.value; estado.limiteTabla = 60; estado.limiteAlertas = 30; render(); });
+  function poblarSelect(sel, campo, otroCampo, otroValor, textoTodas) {
+    const conteo = {};
+    vuelos.filter(v => !otroValor || v[otroCampo] === otroValor).forEach(v => { conteo[v[campo]] = (conteo[v[campo]] || 0) + 1; });
+    const actual = sel.value;
+    const total = Object.values(conteo).reduce((s, n) => s + n, 0);
+    sel.innerHTML = `<option value="">${textoTodas} (${fmtEntero.format(total)} vuelos)</option>` +
+      Object.keys(conteo).sort((a, b) => a.localeCompare(b, 'es')).map(c => `<option value="${esc(c)}">${esc(c)} (${conteo[c]})</option>`).join('');
+    sel.value = conteo[actual] ? actual : '';
+    return sel.value;
+  }
+  function poblarFiltros() {
+    estado.aerolinea = poblarSelect(selAerolinea, 'aerolinea', 'ciudad_origen', estado.ciudad, 'Todas las aerolíneas');
+    estado.ciudad = poblarSelect(selCiudad, 'ciudad_origen', 'aerolinea', estado.aerolinea, 'Todas las ciudades');
+  }
+  selAerolinea.addEventListener('change', () => { estado.aerolinea = selAerolinea.value; poblarFiltros(); reiniciarLimites(); render(); });
+  selCiudad.addEventListener('change', () => { estado.ciudad = selCiudad.value; poblarFiltros(); reiniciarLimites(); render(); });
+  const elegirCiudad = ciudad => { estado.ciudad = ciudad; selCiudad.value = ciudad; poblarFiltros(); reiniciarLimites(); render(); };
 
   const contDia = document.getElementById('filtro-dia');
   const diasBotones = [['', 'Los 5 días'], ...DATOS.meta.dias.map(d => [d, fechaCorta(d)])];
   contDia.innerHTML = diasBotones.map(([d, t]) => `<button type="button" data-dia="${d}" aria-pressed="${d === ''}">${t}</button>`).join('');
-  contDia.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    estado.dia = b.dataset.dia; estado.limiteTabla = 60; estado.limiteAlertas = 30;
-    contDia.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const elegirDia = dia => {
+    estado.dia = dia; reiniciarLimites();
+    contDia.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.dia === dia));
     render();
-  });
+  };
+  contDia.addEventListener('click', e => { const b = e.target.closest('button'); if (b) elegirDia(b.dataset.dia); });
 
   const pestanas = document.querySelectorAll('nav.pestanas button');
+  const PAGINAS = ['general', 'semaforo', 'impacto', 'decisiones'];
   const irA = pagina => {
     estado.pagina = pagina;
     pestanas.forEach(b => b.setAttribute('aria-selected', b.dataset.pagina === pagina));
@@ -459,7 +620,7 @@ const DATOS = /*__DATOS__*/null;
   };
   pestanas.forEach(b => b.addEventListener('click', () => irA(b.dataset.pagina)));
 
-  // ---------- Tooltip compartido ----------
+  // ---------- Tooltip de los gráficos ----------
   function tooltip(contenedor) {
     const t = document.createElement('div'); t.className = 'tooltip'; contenedor.appendChild(t);
     return {
@@ -473,117 +634,163 @@ const DATOS = /*__DATOS__*/null;
     };
   }
   const filaTip = (etiqueta, valor) => `<div class="t-fila"><span>${etiqueta}</span><span>${valor}</span></div>`;
+  const pasoEje = max => max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : max <= 100 ? 20 : max <= 250 ? 50 : 100;
+
+  // Columna apilada con la punta redondeada (4px) y 2px de separación entre segmentos
+  function columnaApilada(x, ancho, segmentos, y) {
+    let svg = '';
+    segmentos.forEach((s, k) => {
+      const y0 = y(s.desde), y1 = y(s.hasta);
+      const alto = Math.max(0, y0 - y1 - (k > 0 ? 2 : 0));
+      if (k === segmentos.length - 1) {
+        const r = Math.min(4, alto);
+        svg += `<path d="M${x},${y1 + alto} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + ancho - r} Q${x + ancho},${y1} ${x + ancho},${y1 + r} V${y1 + alto} Z" fill="${colorNivel(s.n)}"/>`;
+      } else {
+        svg += `<rect x="${x}" y="${y1}" width="${ancho}" height="${alto}" fill="${colorNivel(s.n)}"/>`;
+      }
+    });
+    return svg;
+  }
+  const segmentosDe = (conteo, orden) => {
+    let acumulado = 0; const segs = [];
+    orden.forEach(n => { if (conteo[n] > 0) segs.push({ n, desde: acumulado, hasta: acumulado + conteo[n] }); acumulado += conteo[n]; });
+    return segs;
+  };
+
+  // ---------- Gráfico: alertas por día (rojo, naranja y amarillo) ----------
+  function graficoDias(lista) {
+    const cont = document.getElementById('grafico-dias');
+    const orden = ['Amarillo', 'Naranja', 'Rojo'];        // de abajo hacia arriba
+    const dias = DATOS.meta.dias.map(d => ({ d, ...Object.fromEntries(orden.map(n => [n, 0])) }));
+    lista.forEach(v => { const fila = dias.find(x => x.d === v.fecha); if (fila && v.nivel !== 'Verde') fila[v.nivel] += 1; });
+    const totales = dias.map(x => orden.reduce((s, n) => s + x[n], 0));
+    const max = Math.max(1, ...totales), paso = pasoEje(max), tope = Math.ceil(max / paso) * paso;
+    const W = 360, H = 260, m = { t: 18, r: 6, b: 26, l: 30 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, banda = iw / dias.length, ancho = Math.min(24, banda - 14);
+    const y = val => m.t + ih - (val / tope) * ih;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vuelos con alerta por día de salida">`;
+    for (let g = 0; g <= tope; g += paso) svg += `<line class="${g === 0 ? 'base' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${y(g)}" y2="${y(g)}"/><text x="${m.l - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+    dias.forEach((x0, i) => {
+      const x = m.l + i * banda + (banda - ancho) / 2;
+      const atenuada = estado.dia && estado.dia !== x0.d;
+      svg += `<g class="columna${atenuada ? ' atenuada' : ''}">${columnaApilada(x, ancho, segmentosDe(x0, orden), y)}`;
+      if (totales[i] > 0) svg += `<text class="valor-barra" x="${x + ancho / 2}" y="${y(totales[i]) - 5}" text-anchor="middle">${totales[i]}</text>`;
+      svg += `<rect class="hit clic" x="${m.l + i * banda}" y="${m.t - 16}" width="${banda}" height="${ih + 16}" data-i="${i}"/></g>`;
+      svg += `<text class="etiqueta-dia${estado.dia === x0.d ? ' sel' : ''}" x="${x + ancho / 2}" y="${H - 8}" text-anchor="middle">${fechaCorta(x0.d)}</text>`;
+    });
+    svg += '</svg>';
+    cont.innerHTML = svg;
+    const tip = tooltip(cont);
+    cont.querySelectorAll('rect.hit').forEach(r => {
+      const i = +r.dataset.i, x0 = dias[i];
+      r.addEventListener('mousemove', e => {
+        const caja = cont.getBoundingClientRect();
+        tip.mostrar(`<div class="t-titulo">${fechaLarga(x0.d)}</div>` + ['Rojo', 'Naranja', 'Amarillo'].map(n => filaTip(nivelHTML(n), x0[n])).join('') +
+          `<div class="nota" style="margin-top:4px">Clic para ver ese día</div>`, e.clientX - caja.left, e.clientY - caja.top);
+      });
+      r.addEventListener('mouseleave', tip.ocultar);
+      r.addEventListener('click', () => elegirDia(estado.dia === x0.d ? '' : x0.d));
+    });
+    document.getElementById('leyenda-dias').innerHTML = ['Rojo', 'Naranja', 'Amarillo'].map(nivelHTML).join('');
+  }
 
   // ---------- Gráfico: vuelos por hora (columnas apiladas por nivel) ----------
   function graficoHoras(lista) {
     const cont = document.getElementById('grafico-horas');
-    const orden = ['Verde', 'Amarillo', 'Naranja', 'Rojo'];      // de abajo hacia arriba
+    const orden = ['Verde', 'Amarillo', 'Naranja', 'Rojo'];
     const horas = Array.from({ length: 24 }, (_, h) => ({ h, ...Object.fromEntries(orden.map(n => [n, 0])) }));
     lista.forEach(v => { horas[v.hora_prog][v.nivel] += 1; });
     const totales = horas.map(h => orden.reduce((s, n) => s + h[n], 0));
-    const max = Math.max(1, ...totales);
-    const paso = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : max <= 100 ? 20 : 50;
-    const tope = Math.ceil(max / paso) * paso;
-    const W = 960, H = 260, m = { t: 10, r: 8, b: 26, l: 34 };
+    const max = Math.max(1, ...totales), paso = pasoEje(max), tope = Math.ceil(max / paso) * paso;
+    const W = 720, H = 260, m = { t: 18, r: 6, b: 26, l: 30 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b, banda = iw / 24, ancho = Math.min(24, banda - 6);
     const y = val => m.t + ih - (val / tope) * ih;
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vuelos por hora de salida, apilados por nivel de riesgo">`;
     for (let g = 0; g <= tope; g += paso) svg += `<line class="${g === 0 ? 'base' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${y(g)}" y2="${y(g)}"/><text x="${m.l - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
     horas.forEach((h, i) => {
       const x = m.l + i * banda + (banda - ancho) / 2;
-      let acumulado = 0, segmentos = [];
-      orden.forEach(n => { if (h[n] > 0) segmentos.push({ n, desde: acumulado, hasta: acumulado + h[n] }); acumulado += h[n]; });
-      svg += `<g class="columna" data-h="${i}">`;
-      segmentos.forEach((s, k) => {
-        const y0 = y(s.desde), y1 = y(s.hasta);
-        const alto = Math.max(0, y0 - y1 - (k > 0 ? 2 : 0));      // 2px de separación entre segmentos
-        const arriba = k === segmentos.length - 1;
-        const yTop = y1, r = arriba ? Math.min(4, alto) : 0;
-        svg += arriba
-          ? `<path d="M${x},${yTop + alto} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + ancho - r} Q${x + ancho},${yTop} ${x + ancho},${yTop + r} V${yTop + alto} Z" fill="${colorNivel(s.n)}"/>`
-          : `<rect x="${x}" y="${yTop}" width="${ancho}" height="${alto}" fill="${colorNivel(s.n)}"/>`;
-      });
-      svg += `<rect class="hit" x="${m.l + i * banda}" y="${m.t}" width="${banda}" height="${ih}" data-h="${i}"/></g>`;
-      if (i % 2 === 0 || banda > 40) svg += `<text x="${m.l + i * banda + banda / 2}" y="${H - 8}" text-anchor="middle">${String(i).padStart(2, '0')}</text>`;
+      svg += `<g class="columna">${columnaApilada(x, ancho, segmentosDe(h, orden), y)}<rect class="hit" x="${m.l + i * banda}" y="${m.t}" width="${banda}" height="${ih}" data-h="${i}"/></g>`;
+      if (i % 2 === 0) svg += `<text x="${m.l + i * banda + banda / 2}" y="${H - 8}" text-anchor="middle">${String(i).padStart(2, '0')}</text>`;
     });
     svg += '</svg>';
     cont.innerHTML = svg;
     const tip = tooltip(cont);
     cont.querySelectorAll('rect.hit').forEach(r => {
       r.addEventListener('mousemove', e => {
-        const h = horas[+r.dataset.h], total = totales[+r.dataset.h];
-        const caja = cont.getBoundingClientRect();
-        const html = `<div class="t-titulo">${String(h.h).padStart(2, '0')}:00 a ${String(h.h).padStart(2, '0')}:59 · ${total} vuelos</div>` +
-          ['Rojo', 'Naranja', 'Amarillo', 'Verde'].map(n => filaTip(nivelHTML(n), h[n])).join('');
-        tip.mostrar(html, e.clientX - caja.left, e.clientY - caja.top);
+        const h = horas[+r.dataset.h], total = totales[+r.dataset.h], caja = cont.getBoundingClientRect();
+        tip.mostrar(`<div class="t-titulo">${String(h.h).padStart(2, '0')}:00 a ${String(h.h).padStart(2, '0')}:59 · ${total} vuelos</div>` +
+          ['Rojo', 'Naranja', 'Amarillo', 'Verde'].map(n => filaTip(nivelHTML(n), h[n])).join(''), e.clientX - caja.left, e.clientY - caja.top);
       });
       r.addEventListener('mouseleave', tip.ocultar);
     });
-    document.getElementById('leyenda-horas').innerHTML = NIVELES.map(n => `<span class="nivel" data-n="${n}">${n}</span>`).join('');
-
-    // Lectura del gráfico: tasa de alertas (naranja o rojo) a la mañana vs. a la tarde y noche
-    const parte = (desde, hasta) => {
-      const sel = lista.filter(v => v.hora_prog >= desde && v.hora_prog < hasta);
-      return sel.length ? sel.filter(v => v.nivel === 'Rojo' || v.nivel === 'Naranja').length / sel.length : null;
-    };
-    const manana = parte(0, 12), tarde = parte(12, 24);
-    document.getElementById('insight-horas').innerHTML = manana !== null && tarde !== null
-      ? `Los vuelos naranjas y rojos son el <strong>${fmtPct.format(manana)}</strong> de los vuelos que salen antes del mediodía y el <strong>${fmtPct.format(tarde)}</strong> de los de la tarde y la noche: las demoras se acumulan a lo largo del día.`
-      : 'No hay vuelos suficientes en las dos mitades del día para comparar.';
+    document.getElementById('leyenda-horas').innerHTML = NIVELES.map(nivelHTML).join('');
   }
 
-  // ---------- Página 1: Overview ----------
+  // ---------- Página 1: General ----------
+  const ambitoTexto = () => {
+    const quien = [estado.aerolinea, estado.ciudad].filter(Boolean).join(' · ') || 'todas las aerolíneas y ciudades de origen';
+    const cuando = estado.dia ? fechaLarga(estado.dia) : `del ${fechaCorta(DATOS.meta.dias[0])} al ${fechaCorta(DATOS.meta.dias[DATOS.meta.dias.length - 1])}`;
+    return `${quien} · ${cuando}`;
+  };
+  const tarjetaStat = ([etiqueta, valor, detalle, clase = '', claseValor = '']) =>
+    `<div class="panel stat ${clase}"><div class="etiqueta">${etiqueta}</div><div class="valor ${claseValor}">${valor}</div><div class="detalle">${detalle}</div></div>`;
+
   const COLUMNAS = [
     { col: 'prioridad', titulo: 'Riesgo', valor: v => v.prioridad_nivel * 1000 - v.score_riesgo, html: v => `${nivelHTML(v.nivel)} <span class="nota">${v.score_riesgo}</span>` },
     { col: 'vuelo', titulo: 'Vuelo', valor: v => v.vuelo, html: v => `<strong>${esc(v.vuelo)}</strong><div class="ciudad">${esc(v.aerolinea)}</div>` },
     { col: 'ruta', titulo: 'Origen → destino', valor: v => `${v.origen}${v.destino}`, html: v => `<span class="ruta">${v.origen} → ${v.destino}</span><div class="ciudad">${esc(v.ciudad_origen)} → ${esc(v.ciudad_destino)}</div>` },
     { col: 'salida', titulo: 'Salida', valor: v => `${v.fecha} ${v.salida_programada}`, html: v => `${v.salida_programada}<div class="ciudad">${fechaCorta(v.fecha)}</div>` },
-    { col: 'clima', titulo: 'Clima previsto', valor: v => v.precipitacion, html: v => `<span class="clima">${fmtDec1.format(v.temperatura_media)} °C · ${fmtDec1.format(v.precipitacion)} mm · ${fmtEntero.format(v.viento_max)} km/h<span class="alerta-clima">${esc(v.clima_resumen)}</span></span>` },
+    { col: 'clima', titulo: 'Clima previsto', valor: v => v.precipitacion, html: v => `<span class="clima">${fmtDec1.format(v.temperatura_media)} °C · ${fmtDec1.format(v.precipitacion)} mm · ${fmtEntero.format(v.viento_max)} km/h<span class="alerta-clima">${esc(v.lluvia_prevista)} · ${esc(v.viento_previsto)}</span></span>` },
     { col: 'pasajeros', titulo: 'Pasajeros', num: true, valor: v => v.pasajeros, html: v => `${fmtEntero.format(v.pasajeros)}<div class="ciudad">${v.pasajeros_conexion} con conexión</div>` },
     { col: 'ocupacion', titulo: 'Ocupación', num: true, valor: v => v.ocupacion, html: v => `${fmtPct.format(v.ocupacion)}<div class="ciudad">${v.asientos} asientos</div>` },
+    { col: 'accion', titulo: 'Acción sugerida', valor: v => v.prioridad_nivel, html: v => `<span class="accion-corta">${ACCION_CORTA[v.nivel]}</span>` },
     { col: 'costo', titulo: 'Costo esperado', num: true, valor: v => v.costo_esperado_con_accion, html: v => `${usd(v.costo_esperado_con_accion)}<div class="ciudad">sin acción: ${usd(v.costo_esperado_sin_accion)}</div>` },
   ];
 
-  function renderOverview() {
+  function renderGeneral() {
     const lista = filtrados();
-    const ambito = `${estado.ciudad || 'todas las ciudades de origen'} · ${estado.dia ? fechaLarga(estado.dia) : `del ${fechaCorta(DATOS.meta.dias[0])} al ${fechaCorta(DATOS.meta.dias[DATOS.meta.dias.length - 1])}`}`;
-    document.getElementById('bajada-overview').textContent = `Resumen de la operación programada: ${ambito}.`;
-    const suma = c => lista.reduce((s, v) => s + v[c], 0);
-    const asientos = suma('asientos'), pax = suma('pasajeros');
+    document.getElementById('bajada-general').textContent = `Resumen de la operación programada: ${ambitoTexto()}.`;
+    const suma = (l, c) => l.reduce((s, v) => s + v[c], 0);
+    const asientos = suma(lista, 'asientos'), pax = suma(lista, 'pasajeros');
     const cuenta = n => lista.filter(v => v.nivel === n).length;
     const alertas = lista.filter(v => v.nivel !== 'Verde').length;
-    document.getElementById('stats-overview').innerHTML = [
+    const ahorro = suma(lista, 'ahorro_neto_esperado');
+    document.getElementById('stats-general').innerHTML = [
       ['Vuelos', fmtEntero.format(lista.length), `${new Set(lista.map(v => v.aerolinea)).size} aerolíneas`],
-      ['Pasajeros', fmtEntero.format(pax), `${fmtEntero.format(suma('pasajeros_conexion'))} con conexión`],
+      ['Pasajeros', fmtEntero.format(pax), `${fmtEntero.format(suma(lista, 'pasajeros_conexion'))} con conexión`],
       ['Ocupación media', asientos ? fmtPct.format(pax / asientos) : '–', `${fmtEntero.format(asientos)} asientos`],
       ['Vuelos con alerta', fmtEntero.format(alertas), `${cuenta('Rojo')} rojos · ${cuenta('Naranja')} naranjas · ${cuenta('Amarillo')} amarillos`],
-      ['Costo esperado de las demoras', usdCompacto(suma('costo_esperado_con_accion')), `sin las acciones: ${usdCompacto(suma('costo_esperado_sin_accion'))}`],
-    ].map(([e, v, d]) => `<div class="panel stat"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+      [`Ahorro esperado si se aplican las acciones ${info('ahorro')}`, usdCompacto(ahorro),
+        `costo esperado: ${usdCompacto(suma(lista, 'costo_esperado_sin_accion'))} → ${usdCompacto(suma(lista, 'costo_esperado_con_accion'))}`, '', claseAhorro(ahorro)],
+    ].map(tarjetaStat).join('');
 
+    graficoDias(sinDia());
     graficoHoras(lista);
 
     const def = COLUMNAS.find(c => c.col === estado.orden.col);
     const ordenada = [...lista].sort((a, b) => {
       const x = def.valor(a), y = def.valor(b);
       const r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y;
-      return estado.orden.asc ? r : -r;
+      return (estado.orden.asc ? r : -r) || ordenPrioridad(a, b);
     });
     const tabla = document.getElementById('tabla-vuelos');
     const flecha = c => c.col === estado.orden.col ? ` <span class="flecha">${estado.orden.asc ? '↑' : '↓'}</span>` : '';
-    tabla.innerHTML = `<thead><tr>${COLUMNAS.map(c => `<th data-orden="${c.col}" class="${c.num ? 'num' : ''}" aria-sort="${c.col === estado.orden.col ? (estado.orden.asc ? 'ascending' : 'descending') : 'none'}">${c.titulo}${flecha(c)}</th>`).join('')}</tr></thead>` +
-      `<tbody>${ordenada.slice(0, estado.limiteTabla).map(v => `<tr data-id="${v.id}" tabindex="0">${COLUMNAS.map(c => `<td class="${c.num ? 'num' : ''}">${c.html(v)}</td>`).join('')}</tr>`).join('') ||
+    const tituloCol = c => c.col === 'costo' ? `${c.titulo}${info('costo')}` : c.col === 'prioridad' ? `${c.titulo}${info('score')}` : c.titulo;
+    tabla.innerHTML = `<thead><tr>${COLUMNAS.map(c => `<th data-orden="${c.col}" class="${c.num ? 'num' : ''}" aria-sort="${c.col === estado.orden.col ? (estado.orden.asc ? 'ascending' : 'descending') : 'none'}">${tituloCol(c)}${flecha(c)}</th>`).join('')}</tr></thead>` +
+      `<tbody>${ordenada.slice(0, estado.limiteTabla).map(v => `<tr class="clic" data-id="${v.id}" tabindex="0">${COLUMNAS.map(c => `<td class="${c.num ? 'num' : ''}">${c.html(v)}</td>`).join('')}</tr>`).join('') ||
         `<tr><td colspan="${COLUMNAS.length}" class="vacio">No hay vuelos con estos filtros.</td></tr>`}</tbody>`;
     const mas = document.getElementById('mas-vuelos');
     mas.innerHTML = ordenada.length > estado.limiteTabla
       ? `<button class="boton" type="button">Mostrar más vuelos (${fmtEntero.format(ordenada.length - estado.limiteTabla)} restantes)</button>` : '';
-    mas.querySelector('button')?.addEventListener('click', () => { estado.limiteTabla += 60; renderOverview(); });
+    mas.querySelector('button')?.addEventListener('click', () => { estado.limiteTabla += 60; renderGeneral(); });
   }
   document.getElementById('tabla-vuelos').addEventListener('click', e => {
+    if (e.target.closest('.info')) return;
     const th = e.target.closest('th[data-orden]');
     if (th) {
       const col = th.dataset.orden;
-      estado.orden = { col, asc: estado.orden.col === col ? !estado.orden.asc : ['prioridad', 'vuelo', 'ruta', 'salida'].includes(col) };
-      renderOverview(); return;
+      estado.orden = { col, asc: estado.orden.col === col ? !estado.orden.asc : ['prioridad', 'vuelo', 'ruta', 'salida', 'accion'].includes(col) };
+      renderGeneral(); return;
     }
     const tr = e.target.closest('tr[data-id]');
     if (tr) verAlerta(+tr.dataset.id);
@@ -596,9 +803,9 @@ const DATOS = /*__DATOS__*/null;
   function verAlerta(id) {
     const v = vuelos[id];
     estado.busqueda = ''; document.getElementById('buscar').value = '';
+    estado.soloPendientes = false; document.getElementById('solo-pendientes').checked = false;
     estado.niveles.add(v.nivel); estado.resaltado = id;
-    const lista = listaAlertas();
-    const pos = lista.findIndex(x => x.id === id);
+    const pos = listaAlertas().findIndex(x => x.id === id);
     estado.limiteAlertas = Math.max(30, pos + 1);
     irA('semaforo');
     requestAnimationFrame(() => document.getElementById(`alerta-${id}`)?.scrollIntoView({ block: 'center' }));
@@ -613,20 +820,31 @@ const DATOS = /*__DATOS__*/null;
     const b = e.target.closest('button'); if (!b) return;
     const n = b.dataset.n;
     if (estado.niveles.has(n)) estado.niveles.delete(n); else estado.niveles.add(n);
-    estado.limiteAlertas = 30; render();
+    estado.limiteAlertas = 30; renderSemaforo();
   });
-  document.getElementById('buscar').addEventListener('input', e => { estado.busqueda = e.target.value.trim().toUpperCase().replace(/\s+/g, ' '); estado.limiteAlertas = 30; render(); });
+  document.getElementById('buscar').addEventListener('input', e => { estado.busqueda = e.target.value.trim().toUpperCase().replace(/\s+/g, ' '); estado.limiteAlertas = 30; renderSemaforo(); });
+  document.getElementById('orden-alertas').addEventListener('change', e => { estado.ordenAlertas = e.target.value; estado.limiteAlertas = 30; renderSemaforo(); });
+  document.getElementById('solo-pendientes').addEventListener('change', e => { estado.soloPendientes = e.target.checked; estado.limiteAlertas = 30; renderSemaforo(); });
 
+  const ORDENES = {
+    prioridad: ordenPrioridad,
+    salida: (a, b) => `${a.fecha} ${a.salida_programada}`.localeCompare(`${b.fecha} ${b.salida_programada}`) || ordenPrioridad(a, b),
+    conexion: (a, b) => b.pasajeros_conexion - a.pasajeros_conexion || ordenPrioridad(a, b),
+    ahorro: (a, b) => b.ahorro_neto_esperado - a.ahorro_neto_esperado || ordenPrioridad(a, b),
+  };
   function listaAlertas() {
     const q = estado.busqueda;
     return filtrados()
       .filter(v => estado.niveles.has(v.nivel))
+      .filter(v => !estado.soloPendientes || !estaRevisado(v))
       .filter(v => !q || v.vuelo.toUpperCase().includes(q) || v.vuelo.replace(' ', '').toUpperCase().includes(q.replace(' ', '')) || v.origen.includes(q) || v.destino.includes(q))
-      .sort((a, b) => a.prioridad_nivel - b.prioridad_nivel || b.score_riesgo - a.score_riesgo || a.fecha.localeCompare(b.fecha));
+      .sort(ORDENES[estado.ordenAlertas]);
   }
 
+  const ETIQUETA_DECISION = { aplicada: 'Se aplicó la acción sugerida', parcial: 'Se aplicó en parte', otra: 'Se tomó otra acción', descartada: 'No se tomó ninguna acción' };
+
   function tarjeta(v) {
-    const info = INFO_NIVEL[v.nivel];
+    const infoNivel = INFO_NIVEL[v.nivel];
     const acciones = [];
     if (v.aviso_pasajeros) acciones.push([`Avisar a los pasajeros (${fmtEntero.format(v.pasajeros)})`, usd(v.costo_aviso_pasajeros, 2)]);
     if (v.nivel === 'Naranja' || v.nivel === 'Rojo') acciones.push(['Monitoreo prioritario de operaciones', null]);
@@ -634,18 +852,21 @@ const DATOS = /*__DATOS__*/null;
     if (!acciones.length) acciones.push(['Sin acción: seguimiento habitual', null]);
     const factores = [v.factor_1, v.factor_2, v.factor_3].filter(Boolean);
     const ahorro = v.ahorro_neto_esperado;
+    const dec = decisiones[v.clave];
+    const dias = diasHasta(v.fecha);
     return `<article class="alerta${estado.resaltado === v.id ? ' resaltada' : ''}" data-n="${v.nivel}" id="alerta-${v.id}">
       <div class="cabecera">
         ${nivelHTML(v.nivel)}
         <span class="vuelo">${esc(v.vuelo)}</span>
+        <span class="etiqueta-chica${dias <= 1 ? ' urgente' : ''}">${textoSalida(v.fecha)}</span>
         <span class="meta">${esc(v.aerolinea)} · ${v.origen} → ${v.destino} (${esc(v.ciudad_origen)} → ${esc(v.ciudad_destino)})</span>
         <span class="meta">${fechaCorta(v.fecha)} · sale ${v.salida_programada} · ${fmtEntero.format(v.pasajeros)} pasajeros (${v.pasajeros_conexion} con conexión)</span>
       </div>
       <div class="score">
         <div class="numero">${v.score_riesgo}<small>/100</small></div>
-        <div class="rotulo">Score de riesgo</div>
+        <div class="rotulo">Score de riesgo ${info('score')}</div>
         <div class="medidor" aria-hidden="true"><div style="width:${v.score_riesgo}%"></div></div>
-        <div class="tasa">En este nivel se demora <strong>${fmtPct.format(info.tasa_real)}</strong> de los vuelos</div>
+        <div class="tasa">En este nivel se demora <strong>${fmtPct.format(infoNivel.tasa_real)}</strong> de los vuelos ${info('tasa')}</div>
       </div>
       <div class="bloque">
         <h4>Posibles razones de la demora</h4>
@@ -656,15 +877,58 @@ const DATOS = /*__DATOS__*/null;
         <h4>Acciones sugeridas</h4>
         <ul class="acciones">${acciones.map(([a, c]) => `<li><span>${a}</span><span class="costo">${c === null ? '<span class="sin-costo">sin costo directo</span>' : c}</span></li>`).join('')}</ul>
         <div class="cuentas">
-          <div><span>Costo esperado de la demora sin acción</span><span>${usd(v.costo_esperado_sin_accion)}</span></div>
+          <div><span>Costo esperado de la demora sin acción ${info('costo')}</span><span>${usd(v.costo_esperado_sin_accion)}</span></div>
           <div><span>Costo esperado con las acciones (incluye su costo)</span><span>${usd(v.costo_esperado_con_accion)}</span></div>
-          <div class="total"><span>Ahorro neto esperado</span><span class="${ahorro > 0.5 ? 'positivo' : ''}">${usd(ahorro)}</span></div>
-          ${v.ingreso_protegido > 0.5 ? `<div><span>Ingreso futuro protegido (fidelidad de los pasajeros)</span><span>${usd(v.ingreso_protegido)}</span></div>` : ''}
+          <div class="total"><span>Ahorro neto esperado ${info('ahorro')}</span><span class="${claseAhorro(ahorro)}">${usd(ahorro)}</span></div>
+          ${v.ingreso_protegido > 0.5 ? `<div><span>Ingreso futuro protegido ${info('ingreso')}</span><span>${usd(v.ingreso_protegido)}</span></div>` : ''}
         </div>
-        <label class="revisar"><input type="checkbox" data-revisar="${v.fecha}|${esc(v.vuelo)}" ${revisados.has(`${v.fecha}|${v.vuelo}`) ? 'checked' : ''}> Alerta revisada por operaciones</label>
+        <div class="pie-alerta">
+          <label class="revisar"><input type="checkbox" data-revisar="${esc(v.clave)}" ${estaRevisado(v) ? 'checked' : ''} ${tieneDecision(v) ? 'disabled title="Tiene una decisión registrada"' : ''}> Alerta revisada</label>
+          ${dec?.decision ? `<span class="etiqueta-chica">${ETIQUETA_DECISION[dec.decision]}</span>` : ''}
+          <button class="boton chico" type="button" data-decidir="${v.id}">${dec?.decision ? 'Ver decisión' : 'Registrar decisión'} →</button>
+        </div>
       </div>
     </article>`;
   }
+
+  function renderAvance(base) {
+    const rojos = base.filter(v => v.nivel === 'Rojo'), alertas = base.filter(v => v.nivel !== 'Verde');
+    const rojosRev = rojos.filter(estaRevisado).length, alertasRev = alertas.filter(estaRevisado).length;
+    const pct = rojos.length ? rojosRev / rojos.length : 0;
+    const paxCon = base.filter(v => v.nivel === 'Rojo' || v.nivel === 'Naranja').reduce((s, v) => s + v.pasajeros_conexion, 0);
+    const rojosManana = rojos.filter(v => diasHasta(v.fecha) === 1);
+    document.getElementById('avance-revision').innerHTML = rojos.length
+      ? `<div class="nota">Vuelos en rojo revisados</div>
+         <div class="avance-num">${rojosRev} <small>de ${rojos.length}</small></div>
+         <div class="avance" role="progressbar" aria-valuemin="0" aria-valuemax="${rojos.length}" aria-valuenow="${rojosRev}"><div style="width:${pct * 100}%"></div></div>
+         <div class="lista-datos">
+           <div><span>Alertas revisadas (todos los niveles)</span><span>${alertasRev} de ${alertas.length}</span></div>
+           <div><span>Rojos que salen mañana sin revisar</span><span>${rojosManana.filter(v => !estaRevisado(v)).length}</span></div>
+           <div><span>Pasajeros con conexión en vuelos rojos y naranjas</span><span>${fmtEntero.format(paxCon)}</span></div>
+         </div>`
+      : `<p class="nota" style="margin:0">No hay vuelos en rojo con estos filtros. Alertas revisadas: ${alertasRev} de ${alertas.length}.</p>`;
+  }
+
+  function renderAeropuertos(base) {
+    const grupos = {};
+    base.filter(v => v.nivel === 'Rojo' || v.nivel === 'Naranja').forEach(v => {
+      const g = grupos[v.origen] ??= { origen: v.origen, ciudad: v.ciudad_origen, Rojo: 0, Naranja: 0, pax: 0, factores: {} };
+      g[v.nivel] += 1; g.pax += v.pasajeros_conexion;
+      const f = factorBase(v.factor_1); if (f) g.factores[f] = (g.factores[f] || 0) + 1;
+    });
+    const top = Object.values(grupos).sort((a, b) => b.Rojo - a.Rojo || b.Naranja - a.Naranja).slice(0, 6);
+    document.getElementById('tabla-aeropuertos').innerHTML = top.length
+      ? `<thead><tr><th>Aeropuerto</th><th class="num">${nivelHTML('Rojo')}</th><th class="num">${nivelHTML('Naranja')}</th><th>Factor más frecuente</th></tr></thead><tbody>` +
+        top.map(g => {
+          const factor = Object.entries(g.factores).sort((a, b) => b[1] - a[1])[0];
+          return `<tr class="clic" data-ciudad="${esc(g.ciudad)}" tabindex="0"><td><strong>${g.origen}</strong><div class="ciudad">${esc(g.ciudad)}</div></td><td class="num">${g.Rojo}</td><td class="num">${g.Naranja}</td>` +
+            `<td style="white-space:normal;min-width:180px">${factor ? esc(factor[0]) : '–'}${factor ? `<div class="ciudad">${factor[1]} de ${g.Rojo + g.Naranja} vuelos · ${fmtEntero.format(g.pax)} pasajeros con conexión</div>` : ''}</td></tr>`;
+        }).join('') + '</tbody>'
+      : '<tbody><tr><td class="vacio">No hay vuelos rojos ni naranjas con estos filtros.</td></tr></tbody>';
+  }
+  const tablaAeropuertos = document.getElementById('tabla-aeropuertos');
+  tablaAeropuertos.addEventListener('click', e => { const tr = e.target.closest('tr[data-ciudad]'); if (tr) elegirCiudad(estado.ciudad === tr.dataset.ciudad ? '' : tr.dataset.ciudad); });
+  tablaAeropuertos.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-ciudad]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click(); } });
 
   function renderSemaforo() {
     const base = filtrados();
@@ -680,11 +944,13 @@ const DATOS = /*__DATOS__*/null;
       `<span>${nivelHTML(n)} ${cuenta[n]} vuelos · se demora el ${fmtPct.format(INFO_NIVEL[n].tasa_real)} · ${esc(INFO_NIVEL[n].accion)}</span>`).join('');
     document.getElementById('nota-niveles').textContent = `${fmtEntero.format(base.length)} vuelos con los filtros actuales`;
 
+    renderAvance(base);
+    renderAeropuertos(base);
     pintarFiltroNivel();
     const lista = listaAlertas();
     const cont = document.getElementById('lista-alertas');
     cont.innerHTML = lista.length ? lista.slice(0, estado.limiteAlertas).map(tarjeta).join('')
-      : '<div class="panel vacio">No hay vuelos con estos filtros. Probá sumar niveles o elegir otra ciudad o día.</div>';
+      : `<div class="panel vacio">${estado.soloPendientes ? 'No quedan alertas sin revisar con estos filtros.' : 'No hay vuelos con estos filtros. Probá sumar niveles o elegir otra ciudad, aerolínea o día.'}</div>`;
     const mas = document.getElementById('mas-alertas');
     mas.innerHTML = lista.length > estado.limiteAlertas
       ? `<button class="boton" type="button">Mostrar más alertas (${fmtEntero.format(lista.length - estado.limiteAlertas)} restantes)</button>` : '';
@@ -693,16 +959,139 @@ const DATOS = /*__DATOS__*/null;
   document.getElementById('lista-alertas').addEventListener('change', e => {
     const k = e.target.dataset?.revisar; if (!k) return;
     if (e.target.checked) revisados.add(k); else revisados.delete(k);
-    guardar('revisados', [...revisados]);
+    guardar('revisados_v2', [...revisados]);
+    renderAvance(filtrados());
+  });
+  document.getElementById('lista-alertas').addEventListener('click', e => {
+    const b = e.target.closest('button[data-decidir]'); if (!b) return;
+    const v = vuelos[+b.dataset.decidir];
+    estado.estadoDecision = 'todas'; estado.resaltadoDecision = v.id;
+    const pos = listaDecisiones().findIndex(x => x.id === v.id);
+    estado.limiteDecisiones = Math.max(50, pos + 1);
+    irA('decisiones');
+    requestAnimationFrame(() => {
+      const fila = document.getElementById(`decision-${v.id}`);
+      fila?.scrollIntoView({ block: 'center' });
+      fila?.querySelector('select')?.focus();
+    });
   });
 
-  // ---------- Página 3: Impacto ----------
+  // ---------- Página 3: Decisiones ----------
+  const contEstado = document.getElementById('filtro-estado');
+  const ESTADOS = [['todas', 'Todas las alertas'], ['pendientes', 'Sin decisión'], ['registradas', 'Con decisión'], ['sin_real', 'Falta el ahorro real']];
+  contEstado.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.estadoDecision = b.dataset.estado; estado.limiteDecisiones = 50; renderDecisiones();
+  });
+  function listaDecisiones() {
+    return filtrados().filter(v => v.nivel !== 'Verde').filter(v => {
+      const d = decisiones[v.clave];
+      if (estado.estadoDecision === 'pendientes') return !d?.decision;
+      if (estado.estadoDecision === 'registradas') return Boolean(d?.decision);
+      if (estado.estadoDecision === 'sin_real') return Boolean(d?.decision) && d.decision !== 'descartada' && (d.ahorro_real === null || d.ahorro_real === undefined);
+      return true;
+    }).sort(ordenPrioridad);
+  }
+  const accionesAplicadas = d => d && (d.decision === 'aplicada' || d.decision === 'parcial');
+
+  function renderStatsDecisiones() {
+    const alertas = filtrados().filter(v => v.nivel !== 'Verde');
+    const conDecision = alertas.filter(tieneDecision);
+    const aplicadas = conDecision.filter(v => accionesAplicadas(decisiones[v.clave]));
+    const conReal = conDecision.filter(v => typeof decisiones[v.clave].ahorro_real === 'number');
+    const esperadoConReal = conReal.reduce((s, v) => s + v.ahorro_neto_esperado, 0);
+    const real = conReal.reduce((s, v) => s + decisiones[v.clave].ahorro_real, 0);
+    const diferencia = real - esperadoConReal;
+    const ahorroAplicadas = aplicadas.reduce((s, v) => s + v.ahorro_neto_esperado, 0);
+    document.getElementById('stats-decisiones').innerHTML = [
+      ['Alertas con decisión', `${fmtEntero.format(conDecision.length)} <small class="nota">de ${fmtEntero.format(alertas.length)}</small>`, `${alertas.length ? fmtPct.format(conDecision.length / alertas.length) : '–'} de las alertas`],
+      ['Acciones aplicadas', fmtEntero.format(aplicadas.length), conDecision.length ? `adopción: ${fmtPct.format(aplicadas.length / conDecision.length)} de las decisiones` : 'todavía no hay decisiones'],
+      [`Ahorro esperado de lo aplicado ${info('ahorro')}`, usdCompacto(ahorroAplicadas), 'según el modelo', '', claseAhorro(ahorroAplicadas)],
+      ['Ahorro real registrado', conReal.length ? usdCompacto(real) : '–', conReal.length ? `${conReal.length} ${conReal.length === 1 ? 'vuelo' : 'vuelos'} con dato · esperado: ${usdCompacto(esperadoConReal)}` : 'se carga después del vuelo', '', conReal.length ? claseAhorro(real) : ''],
+      ['Diferencia real − esperado', conReal.length ? usdCompacto(diferencia) : '–', conReal.length ? (diferencia >= 0 ? 'el real superó la estimación' : 'el real quedó por debajo de la estimación') : 'sin datos reales todavía', '', conReal.length ? claseAhorro(diferencia) : ''],
+    ].map(tarjetaStat).join('');
+  }
+
+  function renderDecisiones() {
+    contEstado.innerHTML = ESTADOS.map(([k, t]) => `<button type="button" data-estado="${k}" aria-pressed="${estado.estadoDecision === k}">${t}</button>`).join('');
+    renderStatsDecisiones();
+    const lista = listaDecisiones();
+    const filas = lista.slice(0, estado.limiteDecisiones).map(v => {
+      const d = decisiones[v.clave] || {};
+      return `<tr id="decision-${v.id}" data-clave="${esc(v.clave)}" class="${estado.resaltadoDecision === v.id ? 'resaltada' : ''}">
+        <td><strong>${esc(v.vuelo)}</strong><div class="ciudad">${fechaCorta(v.fecha)} · ${v.salida_programada} · ${v.origen} → ${v.destino}</div></td>
+        <td>${nivelHTML(v.nivel)} <span class="nota">${v.score_riesgo}</span></td>
+        <td><span class="accion-corta">${ACCION_CORTA[v.nivel]}</span><div class="ciudad">acciones: ${usd(v.costo_acciones)}</div></td>
+        <td class="num ${claseAhorro(v.ahorro_neto_esperado)}">${usd(v.ahorro_neto_esperado)}</td>
+        <td><select data-campo="decision" aria-label="Decisión para ${esc(v.vuelo)}">
+          <option value="">Sin decisión</option>
+          ${Object.entries(ETIQUETA_DECISION).map(([k, t]) => `<option value="${k}" ${d.decision === k ? 'selected' : ''}>${t}</option>`).join('')}
+        </select></td>
+        <td><input type="text" data-campo="motivo" maxlength="140" placeholder="Motivo o acción tomada" value="${esc(d.motivo || '')}" aria-label="Motivo para ${esc(v.vuelo)}"></td>
+        <td class="num"><input type="number" data-campo="ahorro_real" step="1" placeholder="USD" value="${typeof d.ahorro_real === 'number' ? d.ahorro_real : ''}" aria-label="Ahorro real en USD para ${esc(v.vuelo)}"></td>
+        <td><span class="guardado">${d.registrado ? `Guardado ${esc(d.registrado)}` : ''}</span></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('tabla-decisiones').innerHTML =
+      `<thead><tr><th>Vuelo</th><th>Riesgo</th><th>Acción sugerida</th><th class="num">Ahorro esperado${info('ahorro')}</th><th>Decisión</th><th>Motivo</th><th class="num">Ahorro real (USD)</th><th></th></tr></thead>` +
+      `<tbody>${filas || '<tr><td colspan="8" class="vacio">No hay alertas en este estado con los filtros actuales.</td></tr>'}</tbody>`;
+    const mas = document.getElementById('mas-decisiones');
+    mas.innerHTML = lista.length > estado.limiteDecisiones
+      ? `<button class="boton" type="button">Mostrar más alertas (${fmtEntero.format(lista.length - estado.limiteDecisiones)} restantes)</button>` : '';
+    mas.querySelector('button')?.addEventListener('click', () => { estado.limiteDecisiones += 50; renderDecisiones(); });
+  }
+  document.getElementById('tabla-decisiones').addEventListener('change', e => {
+    const campo = e.target.dataset?.campo; const tr = e.target.closest('tr[data-clave]');
+    if (!campo || !tr) return;
+    const k = tr.dataset.clave;
+    const d = decisiones[k] || { decision: '', motivo: '', ahorro_real: null };
+    if (campo === 'ahorro_real') {
+      const n = parseFloat(e.target.value);
+      d.ahorro_real = e.target.value === '' || Number.isNaN(n) ? null : n;
+    } else d[campo] = e.target.value;
+    const ahora = new Date();
+    d.registrado = `${ahora.toLocaleDateString('es-AR')} ${ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
+    if (!d.decision && !d.motivo && d.ahorro_real === null) delete decisiones[k]; else decisiones[k] = d;
+    const ok = guardar('decisiones_v1', decisiones);
+    tr.querySelector('.guardado').textContent = !ok ? 'No se pudo guardar en este navegador' : decisiones[k] ? `Guardado ${d.registrado}` : '';
+    renderStatsDecisiones();
+  });
+
+  document.getElementById('descargar-csv').addEventListener('click', () => {
+    const filas = vuelos.filter(v => decisiones[v.clave]).sort(ordenPrioridad);
+    if (!filas.length) { alert('Todavía no hay decisiones registradas.'); return; }
+    const num = x => (x === null || x === undefined || x === '') ? '' : String(Math.round(x * 100) / 100).replace('.', ',');
+    const celda = x => `"${String(x ?? '').replace(/"/g, '""')}"`;
+    const encabezado = ['fecha', 'vuelo', 'aerolinea', 'origen', 'destino', 'salida', 'nivel', 'score_riesgo', 'accion_sugerida',
+      'ahorro_esperado_usd', 'decision', 'motivo', 'ahorro_real_usd', 'registrado'];
+    const lineas = filas.map(v => {
+      const d = decisiones[v.clave];
+      return [v.fecha, v.vuelo, v.aerolinea, v.origen, v.destino, v.salida_programada, v.nivel, v.score_riesgo, INFO_NIVEL[v.nivel].accion,
+        num(v.ahorro_neto_esperado), ETIQUETA_DECISION[d.decision] || '', d.motivo || '', num(d.ahorro_real), d.registrado || ''].map(celda).join(';');
+    });
+    const blob = new Blob(['﻿' + [encabezado.join(';'), ...lineas].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `decisiones_alertas_${DATOS.meta.hoy}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.getElementById('borrar-decisiones').addEventListener('click', () => {
+    const n = Object.keys(decisiones).length;
+    if (!n) { alert('No hay registros para borrar.'); return; }
+    if (!confirm(`Se van a borrar ${n} decisiones registradas en este navegador. ¿Continuar?`)) return;
+    Object.keys(decisiones).forEach(k => delete decisiones[k]);
+    guardar('decisiones_v1', decisiones);
+    renderDecisiones();
+  });
+
+  // ---------- Página 4: Impacto ----------
   function graficoPoliticas() {
     const cont = document.getElementById('grafico-politicas');
-    // El diseño inicial (pierde más de USD 400 por vuelo) se cuenta en el texto: en la misma escala
+    // El diseño inicial (pierde más de USD 400 por vuelo) no se dibuja: en la misma escala
     // aplastaría al resto de las barras, que están entre −10 y +10 USD.
     const pols = DATOS.politicas.filter(p => p.clave !== 'actual');
-    const W = 440, filaH = 32, m = { t: 6, r: 64, b: 6, l: 150 };
+    const W = 440, filaH = 32, m = { t: 6, r: 64, b: 6, l: 160 };
     const H = m.t + m.b + filaH * pols.length;
     const vals = pols.map(p => p.ahorro_neto_por_vuelo);
     const min = Math.min(0, ...vals), max = Math.max(0, ...vals);
@@ -719,7 +1108,7 @@ const DATOS = /*__DATOS__*/null;
         ? `M${x0},${yTop} H${x0 + ancho - r} Q${x0 + ancho},${yTop} ${x0 + ancho},${yTop + r} V${yTop + alto - r} Q${x0 + ancho},${yTop + alto} ${x0 + ancho - r},${yTop + alto} H${x0} Z`
         : `M${x1},${yTop} H${x0 + r} Q${x0},${yTop} ${x0},${yTop + r} V${yTop + alto - r} Q${x0},${yTop + alto} ${x0 + r},${yTop + alto} H${x1} Z`;
       svg += `<g class="columna"><path d="${forma}" fill="${positivo ? 'var(--positivo)' : 'var(--negativo)'}"/>`;
-      svg += `<text class="etiqueta-barra" x="${m.l - 10}" y="${yc + 4}" text-anchor="end" style="font-weight:${p.elegida ? 700 : 400}">${esc(p.nombre)}${p.elegida ? ' ✓' : ''}</text>`;
+      svg += `<text class="etiqueta-barra" x="${m.l - 10}" y="${yc + 4}" text-anchor="end" style="font-weight:${p.elegida ? 650 : 400}">${esc(p.nombre)}${p.elegida ? ' ✓' : ''}</text>`;
       // El valor va del lado positivo del cero, para no pisar el nombre de la política
       svg += `<text class="valor-barra" x="${(positivo ? x1 : x(0)) + 6}" y="${yc + 4}" text-anchor="start">${usd(p.ahorro_neto_por_vuelo, 2)}</text>`;
       svg += `<rect class="hit" x="0" y="${m.t + i * filaH}" width="${W}" height="${filaH}" data-i="${i}"/></g>`;
@@ -739,34 +1128,32 @@ const DATOS = /*__DATOS__*/null;
       });
       r.addEventListener('mouseleave', tip.ocultar);
     });
-    const actual = DATOS.politicas.find(p => p.clave === 'actual'), elegida = pols.find(p => p.elegida);
+    const elegida = pols.find(p => p.elegida);
     document.getElementById('insight-politicas').innerHTML =
-      `Reservar la reasignación para los vuelos con score de 80 o más, donde se demora el ${fmtPct.format(elegida.precision_reasignacion / 100)}, es la política con mayor ahorro neto (✓). ` +
-      `El diseño inicial, con acciones costosas desde un score de 60, gastaba <strong>${usd(actual.costo_acciones_por_vuelo)}</strong> por vuelo en acciones y perdía <strong>${usd(-actual.ahorro_neto_por_vuelo)}</strong>: la mayoría de esos vuelos no se iba a demorar.`;
+      `Reservar la reasignación para los vuelos con score de 80 o más, donde se demora el ${fmtPct.format(elegida.precision_reasignacion / 100)}, es la política con mayor ahorro neto (✓).`;
   }
 
   function renderImpacto() {
     const lista = filtrados();
     const suma = c => lista.reduce((s, v) => s + v[c], 0);
-    const ambito = `${estado.ciudad || 'todas las ciudades de origen'}, ${estado.dia ? fechaLarga(estado.dia) : 'próximos 5 días'}`;
     document.getElementById('bajada-impacto').textContent =
-      `Cuánto se espera ahorrar si operaciones aplica las acciones sugeridas, frente a gestionar las demoras recién cuando ocurren (${ambito}).`;
+      `Cuánto se espera ahorrar si operaciones aplica las acciones sugeridas, frente a gestionar las demoras recién cuando ocurren (${ambitoTexto()}).`;
     const sinAccion = suma('costo_esperado_sin_accion'), conAccion = suma('costo_esperado_con_accion');
     const acciones = suma('costo_acciones'), ahorro = suma('ahorro_neto_esperado');
     const rojos = lista.filter(v => v.nivel === 'Rojo').length;
     document.getElementById('stats-impacto').innerHTML = [
-      ['hero', 'Ahorro neto esperado', usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`],
-      ['', 'Costo esperado sin acciones', usdCompacto(sinAccion), 'Demoras gestionadas cuando ocurren'],
-      ['', 'Costo de las acciones', usdCompacto(acciones), `${rojos} reasignaciones y ${fmtEntero.format(lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0))} pasajeros avisados`],
-      ['', 'Costo esperado con acciones', usdCompacto(conAccion), 'Incluye el costo de las acciones'],
-      ['', 'Ingreso futuro protegido', usdCompacto(suma('ingreso_protegido')), 'Pasajeros que no se pierden por la demora'],
-    ].map(([c, e, v, d]) => `<div class="panel stat ${c}"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+      [`Ahorro neto esperado ${info('ahorro')}`, usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`, 'hero', claseAhorro(ahorro)],
+      [`Costo esperado sin acciones ${info('costo')}`, usdCompacto(sinAccion), 'Demoras gestionadas cuando ocurren'],
+      ['Costo de las acciones', usdCompacto(acciones), `${rojos} reasignaciones y ${fmtEntero.format(lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0))} pasajeros avisados`],
+      ['Costo esperado con acciones', usdCompacto(conAccion), 'Incluye el costo de las acciones'],
+      [`Ingreso futuro protegido ${info('ingreso')}`, usdCompacto(suma('ingreso_protegido')), 'Pasajeros que no se pierden por la demora'],
+    ].map(tarjetaStat).join('');
 
     graficoPoliticas();
 
     document.getElementById('tabla-niveles').innerHTML =
       `<thead><tr><th>Nivel</th><th class="num">Se demora</th><th class="num">Acciones</th><th class="num">Ahorro neto</th><th class="num">Ingreso prot.</th></tr></thead><tbody>` +
-      NIVELES.map(n => { const i = INFO_NIVEL[n]; return `<tr><td>${nivelHTML(n)}</td><td class="num">${fmtPct.format(i.tasa_real)}</td><td class="num">${usd(i.costo_acciones_medio, 2)}</td><td class="num${i.ahorro_neto_medio > 0.5 ? ' positivo' : ''}">${usd(i.ahorro_neto_medio)}</td><td class="num">${usd(i.ingreso_protegido_medio)}</td></tr>`; }).join('') + '</tbody>';
+      NIVELES.map(n => { const i = INFO_NIVEL[n]; return `<tr><td>${nivelHTML(n)}</td><td class="num">${fmtPct.format(i.tasa_real)}</td><td class="num">${usd(i.costo_acciones_medio, 2)}</td><td class="num ${claseAhorro(i.ahorro_neto_medio)}">${usd(i.ahorro_neto_medio)}</td><td class="num">${usd(i.ingreso_protegido_medio)}</td></tr>`; }).join('') + '</tbody>';
     const rojo = INFO_NIVEL.Rojo;
     document.getElementById('insight-niveles').innerHTML =
       `El ahorro viene del <strong>rojo</strong>: la reasignación cuesta ${usd(1500)} y evita en promedio ${usd(rojo.ahorro_neto_medio + rojo.costo_acciones_medio)} de costo esperado. ` +
@@ -779,21 +1166,22 @@ const DATOS = /*__DATOS__*/null;
       ['Vuelos con reasignación', fmtPct1.format(a.pct_reasignacion / 100), `se demoró el ${fmtPct.format(a.precision_reasignacion / 100)} de ellos`],
       ['Ingreso futuro protegido', usdCompacto(a.ingreso_protegido_total), `${usd(a.ingreso_protegido_por_vuelo, 2)} por vuelo`],
       ['Horas de espera evitadas', fmtEntero.format(a.horas_evitadas_total), `${fmtDec1.format(a.horas_evitadas_por_vuelo)} horas por vuelo`],
-    ].map(([e, v, d]) => `<div class="panel stat"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+    ].map(tarjetaStat).join('');
   }
 
   // ---------- Render ----------
   function render() {
-    if (estado.pagina === 'overview') renderOverview();
+    if (estado.pagina === 'general') renderGeneral();
     else if (estado.pagina === 'semaforo') renderSemaforo();
+    else if (estado.pagina === 'decisiones') renderDecisiones();
     else renderImpacto();
-    estado.resaltado = estado.pagina === 'semaforo' ? estado.resaltado : null;
+    if (estado.pagina !== 'semaforo') estado.resaltado = null;
+    if (estado.pagina !== 'decisiones') estado.resaltadoDecision = null;
   }
-  document.getElementById('pie').innerHTML =
-    `Modelo XGBoost de riesgo de demora (más de 15 minutos) con horizonte de ${DATOS.meta.horizonte_dias} días. El score ordena el riesgo; la tasa de cada nivel es la frecuencia de demoras observada. Datos generados el ${esc(DATOS.meta.generado)}.`;
 
-  const paginaGuardada = leer('pagina', 'overview');
-  irA(['overview', 'semaforo', 'impacto'].includes(paginaGuardada) ? paginaGuardada : 'overview');
+  poblarFiltros();
+  const paginaGuardada = leer('pagina', 'general');
+  irA(PAGINAS.includes(paginaGuardada) ? paginaGuardada : 'general');
 })();
 </script>
 </body>

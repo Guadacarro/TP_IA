@@ -12,6 +12,7 @@ MVP de un producto de datos que estima la **probabilidad de que un vuelo salga c
 | `simulacion_impacto.ipynb` | Simulación del impacto económico del semáforo (FASE 5). Usa **datos sintéticos** y las predicciones que genera `tp.ipynb`. |
 | `dashboard_datos.ipynb` | Arma los datos del dashboard (FASE 6) a partir de los otros dos notebooks y genera `dashboard/index.html`. |
 | `dashboard/` | Dashboard en HTML: `plantilla.html` (diseño y código) e `index.html` (la página con los datos, lista para abrir o publicar). |
+| `marca/` | Logo e ícono de **Orvia** (la marca del producto) en SVG. El dashboard los usa en el encabezado y como ícono de la pestaña. |
 | `requirements.txt` | Dependencias con versiones fijas. |
 | `clima_2022_por_aeropuerto.parquet` | Caché del clima diario de 2022 por aeropuerto (Open-Meteo). |
 | `generated/clima_2023_por_aeropuerto.parquet` | Caché del clima diario de 2023 por aeropuerto (Open-Meteo). |
@@ -113,10 +114,14 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
 `dashboard/index.html` es una página autocontenida: no usa librerías ni servicios externos.
 
 - **Ver localmente:** abrir `dashboard/index.html` en el navegador (doble clic). Funciona sin internet.
+- **Filtros (en todas las páginas):** aerolínea, ciudad de origen y día de salida dentro de los próximos 5 días.
 - **Páginas:**
-  - **Overview:** filtro por ciudad de origen y día, resumen de la operación, vuelos por hora y nivel de riesgo, y la tabla de vuelos con clima previsto, pasajeros, ocupación y costo esperado.
-  - **Semáforo de riesgo:** alertas ordenadas por prioridad, con su score de riesgo, la tasa real de demoras del nivel, los factores que las explican y las acciones sugeridas con su costo.
+  - **General:** resumen de la operación y ahorro esperado si se aplican las acciones, alertas por día, vuelos por hora y nivel de riesgo, y la tabla de vuelos con clima previsto (lluvia y viento), pasajeros, ocupación, acción sugerida y costo esperado.
+  - **Semáforo de riesgo:** avance de la revisión (rojos revisados, rojos que salen mañana sin revisar, pasajeros con conexión en riesgo), aeropuertos donde se concentra el riesgo y su factor más frecuente, y las alertas con su score, la tasa real del nivel, los factores que las explican, cuánto falta para la salida y las acciones sugeridas con su costo. Se pueden ordenar por prioridad, próxima salida, pasajeros con conexión o ahorro esperado, y filtrar las que faltan revisar.
   - **Impacto:** ahorro esperado de las acciones, comparación de políticas y resultado anual de la política aplicada.
+  - **Decisiones:** registro de qué hizo operaciones con cada alerta (acción aplicada, en parte, otra o ninguna), el motivo y el **ahorro real** que se conoce después del vuelo, para compararlo con el ahorro esperado. Muestra la adopción de las acciones y se descarga en CSV. Los registros se guardan en el navegador de quien los carga.
+- **Aviso al pie:** aclara que los costos son estimaciones, que el nivel de riesgo expresa probabilidades y que las acciones son sugerencias.
+- Los íconos **i** explican los términos (score de riesgo, tasa del nivel, costo esperado, ahorro neto e ingreso futuro protegido).
 - **"Hoy" de la demo:** el dashboard simula que hoy es el 21/12/2022 y muestra los vuelos de los 5 días siguientes, que es el horizonte del modelo. Para usar otra fecha, cambiar `FECHA_HOY` en la sección 10 de `dashboard_datos.ipynb` y volver a correrlo.
 - **Cambiar el diseño:** editar `dashboard/plantilla.html` y volver a correr `dashboard_datos.ipynb`. No hay que editar `index.html` a mano, porque se regenera.
 

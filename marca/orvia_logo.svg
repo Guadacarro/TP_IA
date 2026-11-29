@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140">
+  <title>Orvia</title>
+  <g transform="translate(10 10)">
+    <ellipse cx="60" cy="60" rx="56" ry="17" fill="none" stroke="#1AA6C8" stroke-width="3" transform="rotate(-24 60 60)"/>
+    <path d="M98.64 49.65 A40 40 0 1 1 80 25.36" fill="none" stroke="#0B1F3A" stroke-width="10" stroke-linecap="round"/>
+    <path d="M111.2 37.2 A56 17 -24 0 1 8.8 82.8" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+    <path d="M111.2 37.2 A56 17 -24 0 1 8.8 82.8" fill="none" stroke="#1AA6C8" stroke-width="3"/>
+    <circle cx="92.7" cy="32.7" r="7.5" fill="#1AA6C8"/>
+  </g>
+  <text x="150" y="86" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="2" fill="#0B1F3A">Orvia</text>
+  <text x="153" y="116" font-family="Montserrat, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="500" letter-spacing="3.2" fill="#5B6B80">INTELIGENCIA OPERATIVA PARA AEROLÍNEAS</text>
+</svg>
