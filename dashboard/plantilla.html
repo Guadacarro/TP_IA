@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alertas de demora</title>
+<meta name="description" content="Semáforo de riesgo de demora por vuelo, factores que explican cada alerta, acciones sugeridas y su impacto.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='5' fill='%23222'/%3E%3Ccircle cx='16' cy='9' r='3.5' fill='%23d03b3b'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23fab219'/%3E%3Ccircle cx='16' cy='23' r='3.5' fill='%230ca30c'/%3E%3C/svg%3E">
+<!-- Plantilla del dashboard. dashboard_datos.ipynb reemplaza el marcador de datos y genera index.html. -->
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f3;
+  --surface-1: #fcfcfb;
+  --surface-2: #f0efec;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #6f6d68;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --accent: #2a78d6;
+  --accent-ink: #1c5cab;
+  --positivo: #2a78d6;
+  --negativo: #e34948;
+  --ok-text: #006300;
+  --verde: #0ca30c;
+  --amarillo: #fab219;
+  --naranja: #ec835a;
+  --rojo: #d03b3b;
+  --sombra: 0 1px 2px rgba(11, 11, 11, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface-1: #1a1a19;
+    --surface-2: #262624;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #98968f;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #3987e5;
+    --accent-ink: #86b6ef;
+    --positivo: #3987e5;
+    --negativo: #e66767;
+    --ok-text: #0ca30c;
+    --sombra: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface-1: #1a1a19;
+  --surface-2: #262624;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #98968f;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --accent: #3987e5;
+  --accent-ink: #86b6ef;
+  --positivo: #3987e5;
+  --negativo: #e66767;
+  --ok-text: #0ca30c;
+  --sombra: none;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page);
+  color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select, input { font: inherit; color: inherit; }
+.contenedor { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+/* Encabezado */
+header.barra {
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.barra-top { display: flex; align-items: center; gap: 16px; padding-top: 14px; }
+.marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.marca svg { flex: none; }
+.marca h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.marca p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.espacio { flex: 1; }
+.boton-icono {
+  border: 1px solid var(--border); background: var(--surface-1); border-radius: 8px;
+  width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.boton-icono:hover { background: var(--surface-2); }
+nav.pestanas { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; }
+nav.pestanas button {
+  border: 0; background: none; padding: 10px 12px; cursor: pointer; color: var(--text-secondary);
+  border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 550;
+}
+nav.pestanas button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+nav.pestanas button:hover { color: var(--text-primary); }
+
+/* Filtros */
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; padding: 18px 0 6px; }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campo > span { font-size: 12px; color: var(--text-secondary); font-weight: 550; }
+select, input[type="search"] {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 10px; min-height: 36px; max-width: 100%;
+}
+select { min-width: 220px; }
+.segmentado { display: flex; flex-wrap: wrap; gap: 4px; }
+.segmentado button {
+  border: 1px solid var(--border); background: var(--surface-1); border-radius: 999px;
+  padding: 6px 12px; cursor: pointer; white-space: nowrap; font-size: 14px;
+}
+.segmentado button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.segmentado button:hover:not([aria-pressed="true"]) { background: var(--surface-2); }
+
+main { padding-bottom: 48px; }
+section.pagina { display: none; }
+section.pagina.activa { display: block; }
+h2 { font-size: 20px; margin: 22px 0 4px; letter-spacing: -0.01em; }
+.bajada { color: var(--text-secondary); margin: 0 0 16px; max-width: 75ch; }
+h3 { font-size: 15px; margin: 0; font-weight: 650; }
+.nota { font-size: 13px; color: var(--text-secondary); }
+
+/* Tarjetas y estadísticas */
+.panel {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; box-shadow: var(--sombra); min-width: 0;
+}
+.grilla-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat .etiqueta { font-size: 13px; color: var(--text-secondary); }
+.stat .valor { font-size: 26px; font-weight: 650; margin-top: 2px; letter-spacing: -0.01em; }
+.stat .detalle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.hero .valor { font-size: 34px; line-height: 1.05; white-space: nowrap; }
+@media (min-width: 1000px) {
+  #stats-impacto { grid-template-columns: 2fr repeat(4, 1fr); }
+  .hero .valor { font-size: 48px; }
+}
+#tabla-niveles th, #tabla-niveles td { padding: 9px 6px; }
+.cabecera-panel { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+
+/* Nivel del semáforo: punto de color + texto (el color nunca va solo) */
+.nivel { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.nivel::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.nivel[data-n="Rojo"] { --c: var(--rojo); }
+.nivel[data-n="Naranja"] { --c: var(--naranja); }
+.nivel[data-n="Amarillo"] { --c: var(--amarillo); }
+.nivel[data-n="Verde"] { --c: var(--verde); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-secondary); }
+.leyenda .nivel { font-weight: 500; color: var(--text-secondary); }
+
+/* Gráficos */
+.grafico { position: relative; width: 100%; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.grafico .grid { stroke: var(--grid); stroke-width: 1; }
+.grafico .base { stroke: var(--axis); stroke-width: 1; }
+.grafico .valor-barra { fill: var(--text-secondary); font-size: 12px; }
+.grafico .etiqueta-barra { fill: var(--text-primary); font-size: 12px; }
+.grafico .hit { fill: transparent; cursor: default; }
+.grafico .hit:hover + g rect, .grafico g.columna:hover rect { opacity: 0.85; }
+.tooltip {
+  position: absolute; pointer-events: none; z-index: 5; min-width: 160px; max-width: 260px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14); padding: 8px 10px; font-size: 13px; display: none;
+}
+.tooltip .t-titulo { font-weight: 650; margin-bottom: 4px; }
+.tooltip .t-fila { display: flex; justify-content: space-between; gap: 12px; }
+.tooltip .t-fila span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Barra segmentada del semáforo */
+.segbar { display: flex; gap: 2px; height: 28px; margin: 10px 0 10px; }
+.segbar div {
+  border-radius: 4px; display: flex; align-items: center; padding: 0 8px; min-width: 2px;
+  font-size: 12px; font-weight: 650; color: #fff; overflow: hidden; white-space: nowrap;
+}
+.segbar div[data-n="Amarillo"] { color: #0b0b0b; }
+
+/* Tablas */
+.tabla-scroll { overflow-x: auto; border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+th[data-orden] { cursor: pointer; user-select: none; }
+th[data-orden]:hover { color: var(--text-primary); }
+th .flecha { color: var(--accent); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-2); }
+.ruta { font-weight: 600; }
+.ciudad { color: var(--text-muted); font-size: 12px; }
+.clima { color: var(--text-secondary); }
+.clima .alerta-clima { display: block; font-size: 12px; color: var(--text-muted); }
+.mas { display: flex; justify-content: center; margin-top: 12px; }
+.boton {
+  border: 1px solid var(--border); background: var(--surface-1); border-radius: 8px;
+  padding: 7px 14px; cursor: pointer; font-weight: 550;
+}
+.boton:hover { background: var(--surface-2); }
+
+/* Tarjetas de alerta */
+.alertas { display: grid; gap: 12px; }
+.alerta {
+  background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--c);
+  border-radius: 12px; padding: 16px 18px; box-shadow: var(--sombra);
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px;
+}
+.alerta[data-n="Rojo"] { --c: var(--rojo); }
+.alerta[data-n="Naranja"] { --c: var(--naranja); }
+.alerta[data-n="Amarillo"] { --c: var(--amarillo); }
+.alerta[data-n="Verde"] { --c: var(--verde); }
+.alerta.resaltada { outline: 2px solid var(--accent); outline-offset: 2px; }
+.alerta .cabecera { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.alerta .cabecera .vuelo { font-size: 17px; font-weight: 700; }
+.alerta .cabecera .meta { color: var(--text-secondary); font-size: 14px; }
+.score .numero { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.score .numero small { font-size: 15px; font-weight: 500; color: var(--text-muted); }
+.score .rotulo { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.score .tasa { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+.score .tasa strong { color: var(--text-primary); font-size: 15px; }
+.medidor { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
+.medidor div { height: 100%; background: var(--c); border-radius: 3px; }
+.bloque h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 650; }
+.factores { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.factores li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; align-items: start; }
+.factores li span.n {
+  width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); font-size: 12px; font-weight: 650;
+  display: grid; place-items: center; color: var(--text-secondary);
+}
+.acciones { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.acciones li { display: flex; justify-content: space-between; gap: 12px; }
+.acciones li .costo { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.acciones li .sin-costo { color: var(--text-muted); font-weight: 500; }
+.cuentas { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); display: grid; gap: 3px; font-size: 13px; }
+.cuentas div { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+.cuentas div span:last-child { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+.cuentas .total span { color: var(--text-primary); font-weight: 650; }
+.positivo { color: var(--ok-text) !important; }
+.revisar { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.revisar input { width: 16px; height: 16px; accent-color: var(--accent); }
+.vacio { padding: 32px; text-align: center; color: var(--text-secondary); }
+
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.insight { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin: 10px 0 0; color: var(--text-secondary); }
+.insight strong { color: var(--text-primary); }
+footer { color: var(--text-muted); font-size: 12px; padding: 0 0 24px; }
+
+@media (max-width: 900px) {
+  .alerta { grid-template-columns: 1fr; gap: 14px; }
+  .dos-columnas { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .contenedor { padding: 0 16px; }
+  .marca p { display: none; }
+  select { min-width: 0; width: 100%; }
+  .campo { width: 100%; }
+  .hero .valor { font-size: 34px; }
+  .stat .valor { font-size: 22px; }
+}
+@media print {
+  header.barra { position: static; }
+  .boton-icono, nav.pestanas { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="contenedor">
+    <div class="barra-top">
+      <div class="marca">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="5" fill="currentColor" opacity=".85"/><circle cx="16" cy="9" r="3.5" fill="#d03b3b"/><circle cx="16" cy="16" r="3.5" fill="#fab219"/><circle cx="16" cy="23" r="3.5" fill="#0ca30c"/></svg>
+        <div>
+          <h1>Alertas de demora</h1>
+          <p id="subtitulo"></p>
+        </div>
+      </div>
+      <div class="espacio"></div>
+      <button class="boton-icono" id="tema" type="button" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+    <nav class="pestanas" role="tablist" aria-label="Páginas del dashboard">
+      <button role="tab" data-pagina="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-pagina="semaforo" aria-selected="false">Semáforo de riesgo</button>
+      <button role="tab" data-pagina="impacto" aria-selected="false">Impacto</button>
+    </nav>
+  </div>
+</header>
+
+<main class="contenedor">
+  <div class="filtros">
+    <label class="campo"><span>Ciudad de origen</span><select id="filtro-ciudad"></select></label>
+    <div class="campo"><span>Día de salida</span><div class="segmentado" id="filtro-dia" role="group" aria-label="Día de salida"></div></div>
+  </div>
+
+  <!-- Página 1: Overview -->
+  <section class="pagina activa" id="pagina-overview" role="tabpanel">
+    <h2>Vuelos programados</h2>
+    <p class="bajada" id="bajada-overview"></p>
+    <div class="grilla-stats" id="stats-overview"></div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="cabecera-panel">
+        <h3>Vuelos por hora de salida y nivel de riesgo</h3>
+        <div class="leyenda" id="leyenda-horas"></div>
+      </div>
+      <div class="grafico" id="grafico-horas"></div>
+      <p class="insight" id="insight-horas"></p>
+    </div>
+    <div class="panel">
+      <div class="cabecera-panel">
+        <h3>Detalle de los vuelos</h3>
+        <span class="nota">Hacé clic en un vuelo para ver su alerta. Ordená con los encabezados.</span>
+      </div>
+      <div class="tabla-scroll"><table id="tabla-vuelos"></table></div>
+      <div class="mas" id="mas-vuelos"></div>
+    </div>
+  </section>
+
+  <!-- Página 2: Semáforo de riesgo -->
+  <section class="pagina" id="pagina-semaforo" role="tabpanel">
+    <h2>Semáforo de riesgo de demora</h2>
+    <p class="bajada">Vuelos ordenados por prioridad: primero los rojos y, dentro de cada nivel, por score de riesgo. Cada alerta muestra los factores que la explican y las acciones sugeridas con su costo.</p>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="cabecera-panel"><h3>Vuelos por nivel</h3><span class="nota" id="nota-niveles"></span></div>
+      <div class="segbar" id="segbar" role="img"></div>
+      <div class="leyenda" id="leyenda-niveles"></div>
+    </div>
+    <div class="filtros" style="padding-top:0">
+      <div class="campo"><span>Niveles</span><div class="segmentado" id="filtro-nivel" role="group" aria-label="Niveles a mostrar"></div></div>
+      <label class="campo"><span>Buscar vuelo</span><input type="search" id="buscar" placeholder="Ej.: WN 1234" autocomplete="off"></label>
+    </div>
+    <div class="alertas" id="lista-alertas"></div>
+    <div class="mas" id="mas-alertas"></div>
+  </section>
+
+  <!-- Página 3: Impacto -->
+  <section class="pagina" id="pagina-impacto" role="tabpanel">
+    <h2>Impacto del semáforo</h2>
+    <p class="bajada" id="bajada-impacto"></p>
+    <div class="grilla-stats" id="stats-impacto"></div>
+    <div class="dos-columnas">
+      <div class="panel">
+        <div class="cabecera-panel"><h3>Ahorro neto por vuelo según la política de acción</h3><span class="nota">USD por vuelo</span></div>
+        <div class="grafico" id="grafico-politicas"></div>
+        <p class="insight" id="insight-politicas"></p>
+      </div>
+      <div class="panel">
+        <div class="cabecera-panel"><h3>Qué aporta cada nivel</h3><span class="nota">Promedio por vuelo, en USD</span></div>
+        <div class="tabla-scroll"><table id="tabla-niveles"></table></div>
+        <p class="insight" id="insight-niveles"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="cabecera-panel"><h3>Resultado anual de la política aplicada</h3><span class="nota" id="nota-anual"></span></div>
+      <div class="grilla-stats" id="stats-anual" style="margin-bottom:0"></div>
+    </div>
+  </section>
+</main>
+<footer class="contenedor" id="pie"></footer>
+
+<script>
+const DATOS = /*__DATOS__*/null;
+
+(function () {
+  'use strict';
+  if (!DATOS) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px">Faltan los datos: generá index.html con dashboard_datos.ipynb.</p>'); return; }
+
+  // ---------- Formatos (es-AR) ----------
+  const fmtEntero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+  const fmtDec1 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtPct = new Intl.NumberFormat('es-AR', { style: 'percent', maximumFractionDigits: 0 });
+  const fmtPct1 = new Intl.NumberFormat('es-AR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const usd = (x, dec = 0) => {
+    const signo = x < 0 ? '−' : '';
+    const abs = Math.abs(x);
+    const txt = dec > 0 ? new Intl.NumberFormat('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(abs) : fmtEntero.format(abs);
+    return `${signo}USD ${txt}`;
+  };
+  const usdCompacto = x => {
+    const abs = Math.abs(x), signo = x < 0 ? '−' : '';
+    if (abs >= 1e6) return `${signo}USD ${fmtDec1.format(abs / 1e6)} M`;
+    if (abs >= 1e4) return `${signo}USD ${fmtEntero.format(abs / 1e3)} mil`;
+    return usd(x);
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const fecha = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };
+  const fechaLarga = iso => { const f = fecha(iso); return `${DIAS[f.getUTCDay()]} ${f.getUTCDate()} de ${MESES[f.getUTCMonth()]} de ${f.getUTCFullYear()}`; };
+  const fechaCorta = iso => { const f = fecha(iso); return `${DIAS_CORTOS[f.getUTCDay()]} ${f.getUTCDate()}/${f.getUTCMonth() + 1}`; };
+
+  const NIVELES = DATOS.meta.niveles;                 // Rojo, Naranja, Amarillo, Verde
+  const INFO_NIVEL = Object.fromEntries(DATOS.niveles.map(n => [n.nivel, n]));
+  const nivelHTML = n => `<span class="nivel" data-n="${n}">${n}</span>`;
+  const colorNivel = n => `var(--${n.toLowerCase()})`;
+  const vuelos = DATOS.vuelos.map((v, i) => ({ ...v, id: i }));
+
+  // ---------- Preferencias del visitante (solo comodidad; la página funciona sin ellas) ----------
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+  const leer = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } };
+  const revisados = new Set(leer('revisados', []));
+
+  const temaGuardado = leer('tema', null);
+  if (temaGuardado) document.documentElement.dataset.theme = temaGuardado;
+  document.getElementById('tema').addEventListener('click', () => {
+    const oscuroAhora = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    const nuevo = oscuroAhora ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nuevo;
+    guardar('tema', nuevo);
+  });
+
+  // ---------- Estado ----------
+  const estado = {
+    pagina: 'overview', ciudad: '', dia: '', niveles: new Set(['Rojo', 'Naranja', 'Amarillo']),
+    busqueda: '', orden: { col: 'prioridad', asc: true }, limiteTabla: 60, limiteAlertas: 30, resaltado: null,
+  };
+  const filtrados = () => vuelos.filter(v => (!estado.ciudad || v.ciudad_origen === estado.ciudad) && (!estado.dia || v.fecha === estado.dia));
+
+  // ---------- Encabezado y filtros ----------
+  document.getElementById('subtitulo').textContent =
+    `Hoy: ${fechaLarga(DATOS.meta.hoy)} · vuelos de los próximos ${DATOS.meta.horizonte_dias} días`;
+
+  const selCiudad = document.getElementById('filtro-ciudad');
+  const conteoCiudad = {};
+  vuelos.forEach(v => { conteoCiudad[v.ciudad_origen] = (conteoCiudad[v.ciudad_origen] || 0) + 1; });
+  selCiudad.innerHTML = `<option value="">Todas las ciudades (${fmtEntero.format(vuelos.length)} vuelos)</option>` +
+    Object.keys(conteoCiudad).sort((a, b) => a.localeCompare(b, 'es')).map(c => `<option value="${esc(c)}">${esc(c)} (${conteoCiudad[c]})</option>`).join('');
+  selCiudad.addEventListener('change', () => { estado.ciudad = selCiudad.value; estado.limiteTabla = 60; estado.limiteAlertas = 30; render(); });
+
+  const contDia = document.getElementById('filtro-dia');
+  const diasBotones = [['', 'Los 5 días'], ...DATOS.meta.dias.map(d => [d, fechaCorta(d)])];
+  contDia.innerHTML = diasBotones.map(([d, t]) => `<button type="button" data-dia="${d}" aria-pressed="${d === ''}">${t}</button>`).join('');
+  contDia.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.dia = b.dataset.dia; estado.limiteTabla = 60; estado.limiteAlertas = 30;
+    contDia.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+
+  const pestanas = document.querySelectorAll('nav.pestanas button');
+  const irA = pagina => {
+    estado.pagina = pagina;
+    pestanas.forEach(b => b.setAttribute('aria-selected', b.dataset.pagina === pagina));
+    document.querySelectorAll('section.pagina').forEach(s => s.classList.toggle('activa', s.id === `pagina-${pagina}`));
+    guardar('pagina', pagina);
+    render();
+    window.scrollTo({ top: 0 });
+  };
+  pestanas.forEach(b => b.addEventListener('click', () => irA(b.dataset.pagina)));
+
+  // ---------- Tooltip compartido ----------
+  function tooltip(contenedor) {
+    const t = document.createElement('div'); t.className = 'tooltip'; contenedor.appendChild(t);
+    return {
+      mostrar(html, x, y) {
+        t.innerHTML = html; t.style.display = 'block';
+        const ancho = contenedor.clientWidth, w = t.offsetWidth;
+        t.style.left = `${Math.max(0, Math.min(ancho - w, x - w / 2))}px`;
+        t.style.top = `${Math.max(0, y - t.offsetHeight - 10)}px`;
+      },
+      ocultar() { t.style.display = 'none'; },
+    };
+  }
+  const filaTip = (etiqueta, valor) => `<div class="t-fila"><span>${etiqueta}</span><span>${valor}</span></div>`;
+
+  // ---------- Gráfico: vuelos por hora (columnas apiladas por nivel) ----------
+  function graficoHoras(lista) {
+    const cont = document.getElementById('grafico-horas');
+    const orden = ['Verde', 'Amarillo', 'Naranja', 'Rojo'];      // de abajo hacia arriba
+    const horas = Array.from({ length: 24 }, (_, h) => ({ h, ...Object.fromEntries(orden.map(n => [n, 0])) }));
+    lista.forEach(v => { horas[v.hora_prog][v.nivel] += 1; });
+    const totales = horas.map(h => orden.reduce((s, n) => s + h[n], 0));
+    const max = Math.max(1, ...totales);
+    const paso = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : max <= 100 ? 20 : 50;
+    const tope = Math.ceil(max / paso) * paso;
+    const W = 960, H = 260, m = { t: 10, r: 8, b: 26, l: 34 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, banda = iw / 24, ancho = Math.min(24, banda - 6);
+    const y = val => m.t + ih - (val / tope) * ih;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vuelos por hora de salida, apilados por nivel de riesgo">`;
+    for (let g = 0; g <= tope; g += paso) svg += `<line class="${g === 0 ? 'base' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${y(g)}" y2="${y(g)}"/><text x="${m.l - 6}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+    horas.forEach((h, i) => {
+      const x = m.l + i * banda + (banda - ancho) / 2;
+      let acumulado = 0, segmentos = [];
+      orden.forEach(n => { if (h[n] > 0) segmentos.push({ n, desde: acumulado, hasta: acumulado + h[n] }); acumulado += h[n]; });
+      svg += `<g class="columna" data-h="${i}">`;
+      segmentos.forEach((s, k) => {
+        const y0 = y(s.desde), y1 = y(s.hasta);
+        const alto = Math.max(0, y0 - y1 - (k > 0 ? 2 : 0));      // 2px de separación entre segmentos
+        const arriba = k === segmentos.length - 1;
+        const yTop = y1, r = arriba ? Math.min(4, alto) : 0;
+        svg += arriba
+          ? `<path d="M${x},${yTop + alto} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + ancho - r} Q${x + ancho},${yTop} ${x + ancho},${yTop + r} V${yTop + alto} Z" fill="${colorNivel(s.n)}"/>`
+          : `<rect x="${x}" y="${yTop}" width="${ancho}" height="${alto}" fill="${colorNivel(s.n)}"/>`;
+      });
+      svg += `<rect class="hit" x="${m.l + i * banda}" y="${m.t}" width="${banda}" height="${ih}" data-h="${i}"/></g>`;
+      if (i % 2 === 0 || banda > 40) svg += `<text x="${m.l + i * banda + banda / 2}" y="${H - 8}" text-anchor="middle">${String(i).padStart(2, '0')}</text>`;
+    });
+    svg += '</svg>';
+    cont.innerHTML = svg;
+    const tip = tooltip(cont);
+    cont.querySelectorAll('rect.hit').forEach(r => {
+      r.addEventListener('mousemove', e => {
+        const h = horas[+r.dataset.h], total = totales[+r.dataset.h];
+        const caja = cont.getBoundingClientRect();
+        const html = `<div class="t-titulo">${String(h.h).padStart(2, '0')}:00 a ${String(h.h).padStart(2, '0')}:59 · ${total} vuelos</div>` +
+          ['Rojo', 'Naranja', 'Amarillo', 'Verde'].map(n => filaTip(nivelHTML(n), h[n])).join('');
+        tip.mostrar(html, e.clientX - caja.left, e.clientY - caja.top);
+      });
+      r.addEventListener('mouseleave', tip.ocultar);
+    });
+    document.getElementById('leyenda-horas').innerHTML = NIVELES.map(n => `<span class="nivel" data-n="${n}">${n}</span>`).join('');
+
+    // Lectura del gráfico: tasa de alertas (naranja o rojo) a la mañana vs. a la tarde y noche
+    const parte = (desde, hasta) => {
+      const sel = lista.filter(v => v.hora_prog >= desde && v.hora_prog < hasta);
+      return sel.length ? sel.filter(v => v.nivel === 'Rojo' || v.nivel === 'Naranja').length / sel.length : null;
+    };
+    const manana = parte(0, 12), tarde = parte(12, 24);
+    document.getElementById('insight-horas').innerHTML = manana !== null && tarde !== null
+      ? `Los vuelos naranjas y rojos son el <strong>${fmtPct.format(manana)}</strong> de los vuelos que salen antes del mediodía y el <strong>${fmtPct.format(tarde)}</strong> de los de la tarde y la noche: las demoras se acumulan a lo largo del día.`
+      : 'No hay vuelos suficientes en las dos mitades del día para comparar.';
+  }
+
+  // ---------- Página 1: Overview ----------
+  const COLUMNAS = [
+    { col: 'prioridad', titulo: 'Riesgo', valor: v => v.prioridad_nivel * 1000 - v.score_riesgo, html: v => `${nivelHTML(v.nivel)} <span class="nota">${v.score_riesgo}</span>` },
+    { col: 'vuelo', titulo: 'Vuelo', valor: v => v.vuelo, html: v => `<strong>${esc(v.vuelo)}</strong><div class="ciudad">${esc(v.aerolinea)}</div>` },
+    { col: 'ruta', titulo: 'Origen → destino', valor: v => `${v.origen}${v.destino}`, html: v => `<span class="ruta">${v.origen} → ${v.destino}</span><div class="ciudad">${esc(v.ciudad_origen)} → ${esc(v.ciudad_destino)}</div>` },
+    { col: 'salida', titulo: 'Salida', valor: v => `${v.fecha} ${v.salida_programada}`, html: v => `${v.salida_programada}<div class="ciudad">${fechaCorta(v.fecha)}</div>` },
+    { col: 'clima', titulo: 'Clima previsto', valor: v => v.precipitacion, html: v => `<span class="clima">${fmtDec1.format(v.temperatura_media)} °C · ${fmtDec1.format(v.precipitacion)} mm · ${fmtEntero.format(v.viento_max)} km/h<span class="alerta-clima">${esc(v.clima_resumen)}</span></span>` },
+    { col: 'pasajeros', titulo: 'Pasajeros', num: true, valor: v => v.pasajeros, html: v => `${fmtEntero.format(v.pasajeros)}<div class="ciudad">${v.pasajeros_conexion} con conexión</div>` },
+    { col: 'ocupacion', titulo: 'Ocupación', num: true, valor: v => v.ocupacion, html: v => `${fmtPct.format(v.ocupacion)}<div class="ciudad">${v.asientos} asientos</div>` },
+    { col: 'costo', titulo: 'Costo esperado', num: true, valor: v => v.costo_esperado_con_accion, html: v => `${usd(v.costo_esperado_con_accion)}<div class="ciudad">sin acción: ${usd(v.costo_esperado_sin_accion)}</div>` },
+  ];
+
+  function renderOverview() {
+    const lista = filtrados();
+    const ambito = `${estado.ciudad || 'todas las ciudades de origen'} · ${estado.dia ? fechaLarga(estado.dia) : `del ${fechaCorta(DATOS.meta.dias[0])} al ${fechaCorta(DATOS.meta.dias[DATOS.meta.dias.length - 1])}`}`;
+    document.getElementById('bajada-overview').textContent = `Resumen de la operación programada: ${ambito}.`;
+    const suma = c => lista.reduce((s, v) => s + v[c], 0);
+    const asientos = suma('asientos'), pax = suma('pasajeros');
+    const cuenta = n => lista.filter(v => v.nivel === n).length;
+    const alertas = lista.filter(v => v.nivel !== 'Verde').length;
+    document.getElementById('stats-overview').innerHTML = [
+      ['Vuelos', fmtEntero.format(lista.length), `${new Set(lista.map(v => v.aerolinea)).size} aerolíneas`],
+      ['Pasajeros', fmtEntero.format(pax), `${fmtEntero.format(suma('pasajeros_conexion'))} con conexión`],
+      ['Ocupación media', asientos ? fmtPct.format(pax / asientos) : '–', `${fmtEntero.format(asientos)} asientos`],
+      ['Vuelos con alerta', fmtEntero.format(alertas), `${cuenta('Rojo')} rojos · ${cuenta('Naranja')} naranjas · ${cuenta('Amarillo')} amarillos`],
+      ['Costo esperado de las demoras', usdCompacto(suma('costo_esperado_con_accion')), `sin las acciones: ${usdCompacto(suma('costo_esperado_sin_accion'))}`],
+    ].map(([e, v, d]) => `<div class="panel stat"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+
+    graficoHoras(lista);
+
+    const def = COLUMNAS.find(c => c.col === estado.orden.col);
+    const ordenada = [...lista].sort((a, b) => {
+      const x = def.valor(a), y = def.valor(b);
+      const r = typeof x === 'string' ? x.localeCompare(y, 'es') : x - y;
+      return estado.orden.asc ? r : -r;
+    });
+    const tabla = document.getElementById('tabla-vuelos');
+    const flecha = c => c.col === estado.orden.col ? ` <span class="flecha">${estado.orden.asc ? '↑' : '↓'}</span>` : '';
+    tabla.innerHTML = `<thead><tr>${COLUMNAS.map(c => `<th data-orden="${c.col}" class="${c.num ? 'num' : ''}" aria-sort="${c.col === estado.orden.col ? (estado.orden.asc ? 'ascending' : 'descending') : 'none'}">${c.titulo}${flecha(c)}</th>`).join('')}</tr></thead>` +
+      `<tbody>${ordenada.slice(0, estado.limiteTabla).map(v => `<tr data-id="${v.id}" tabindex="0">${COLUMNAS.map(c => `<td class="${c.num ? 'num' : ''}">${c.html(v)}</td>`).join('')}</tr>`).join('') ||
+        `<tr><td colspan="${COLUMNAS.length}" class="vacio">No hay vuelos con estos filtros.</td></tr>`}</tbody>`;
+    const mas = document.getElementById('mas-vuelos');
+    mas.innerHTML = ordenada.length > estado.limiteTabla
+      ? `<button class="boton" type="button">Mostrar más vuelos (${fmtEntero.format(ordenada.length - estado.limiteTabla)} restantes)</button>` : '';
+    mas.querySelector('button')?.addEventListener('click', () => { estado.limiteTabla += 60; renderOverview(); });
+  }
+  document.getElementById('tabla-vuelos').addEventListener('click', e => {
+    const th = e.target.closest('th[data-orden]');
+    if (th) {
+      const col = th.dataset.orden;
+      estado.orden = { col, asc: estado.orden.col === col ? !estado.orden.asc : ['prioridad', 'vuelo', 'ruta', 'salida'].includes(col) };
+      renderOverview(); return;
+    }
+    const tr = e.target.closest('tr[data-id]');
+    if (tr) verAlerta(+tr.dataset.id);
+  });
+  document.getElementById('tabla-vuelos').addEventListener('keydown', e => {
+    const tr = e.target.closest('tr[data-id]');
+    if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); verAlerta(+tr.dataset.id); }
+  });
+
+  function verAlerta(id) {
+    const v = vuelos[id];
+    estado.busqueda = ''; document.getElementById('buscar').value = '';
+    estado.niveles.add(v.nivel); estado.resaltado = id;
+    const lista = listaAlertas();
+    const pos = lista.findIndex(x => x.id === id);
+    estado.limiteAlertas = Math.max(30, pos + 1);
+    irA('semaforo');
+    requestAnimationFrame(() => document.getElementById(`alerta-${id}`)?.scrollIntoView({ block: 'center' }));
+  }
+
+  // ---------- Página 2: Semáforo ----------
+  const contNivel = document.getElementById('filtro-nivel');
+  const pintarFiltroNivel = () => {
+    contNivel.innerHTML = NIVELES.map(n => `<button type="button" data-n="${n}" aria-pressed="${estado.niveles.has(n)}">${nivelHTML(n)}</button>`).join('');
+  };
+  contNivel.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const n = b.dataset.n;
+    if (estado.niveles.has(n)) estado.niveles.delete(n); else estado.niveles.add(n);
+    estado.limiteAlertas = 30; render();
+  });
+  document.getElementById('buscar').addEventListener('input', e => { estado.busqueda = e.target.value.trim().toUpperCase().replace(/\s+/g, ' '); estado.limiteAlertas = 30; render(); });
+
+  function listaAlertas() {
+    const q = estado.busqueda;
+    return filtrados()
+      .filter(v => estado.niveles.has(v.nivel))
+      .filter(v => !q || v.vuelo.toUpperCase().includes(q) || v.vuelo.replace(' ', '').toUpperCase().includes(q.replace(' ', '')) || v.origen.includes(q) || v.destino.includes(q))
+      .sort((a, b) => a.prioridad_nivel - b.prioridad_nivel || b.score_riesgo - a.score_riesgo || a.fecha.localeCompare(b.fecha));
+  }
+
+  function tarjeta(v) {
+    const info = INFO_NIVEL[v.nivel];
+    const acciones = [];
+    if (v.aviso_pasajeros) acciones.push([`Avisar a los pasajeros (${fmtEntero.format(v.pasajeros)})`, usd(v.costo_aviso_pasajeros, 2)]);
+    if (v.nivel === 'Naranja' || v.nivel === 'Rojo') acciones.push(['Monitoreo prioritario de operaciones', null]);
+    if (v.reasignacion_recursos) acciones.push(['Reasignar tripulación y recursos', usd(v.costo_reasignacion_recursos)]);
+    if (!acciones.length) acciones.push(['Sin acción: seguimiento habitual', null]);
+    const factores = [v.factor_1, v.factor_2, v.factor_3].filter(Boolean);
+    const ahorro = v.ahorro_neto_esperado;
+    return `<article class="alerta${estado.resaltado === v.id ? ' resaltada' : ''}" data-n="${v.nivel}" id="alerta-${v.id}">
+      <div class="cabecera">
+        ${nivelHTML(v.nivel)}
+        <span class="vuelo">${esc(v.vuelo)}</span>
+        <span class="meta">${esc(v.aerolinea)} · ${v.origen} → ${v.destino} (${esc(v.ciudad_origen)} → ${esc(v.ciudad_destino)})</span>
+        <span class="meta">${fechaCorta(v.fecha)} · sale ${v.salida_programada} · ${fmtEntero.format(v.pasajeros)} pasajeros (${v.pasajeros_conexion} con conexión)</span>
+      </div>
+      <div class="score">
+        <div class="numero">${v.score_riesgo}<small>/100</small></div>
+        <div class="rotulo">Score de riesgo</div>
+        <div class="medidor" aria-hidden="true"><div style="width:${v.score_riesgo}%"></div></div>
+        <div class="tasa">En este nivel se demora <strong>${fmtPct.format(info.tasa_real)}</strong> de los vuelos</div>
+      </div>
+      <div class="bloque">
+        <h4>Posibles razones de la demora</h4>
+        ${factores.length ? `<ol class="factores">${factores.map((f, i) => `<li><span class="n">${i + 1}</span><span>${esc(f)}</span></li>`).join('')}</ol>` : '<p class="nota" style="margin:0">Sin factores de riesgo destacados.</p>'}
+        <p class="nota" style="margin:10px 0 0">Clima previsto en ${v.origen}: ${fmtDec1.format(v.temperatura_media)} °C · ${fmtDec1.format(v.precipitacion)} mm · viento ${fmtEntero.format(v.viento_max)} km/h — ${esc(v.clima_resumen)}</p>
+      </div>
+      <div class="bloque">
+        <h4>Acciones sugeridas</h4>
+        <ul class="acciones">${acciones.map(([a, c]) => `<li><span>${a}</span><span class="costo">${c === null ? '<span class="sin-costo">sin costo directo</span>' : c}</span></li>`).join('')}</ul>
+        <div class="cuentas">
+          <div><span>Costo esperado de la demora sin acción</span><span>${usd(v.costo_esperado_sin_accion)}</span></div>
+          <div><span>Costo esperado con las acciones (incluye su costo)</span><span>${usd(v.costo_esperado_con_accion)}</span></div>
+          <div class="total"><span>Ahorro neto esperado</span><span class="${ahorro > 0.5 ? 'positivo' : ''}">${usd(ahorro)}</span></div>
+          ${v.ingreso_protegido > 0.5 ? `<div><span>Ingreso futuro protegido (fidelidad de los pasajeros)</span><span>${usd(v.ingreso_protegido)}</span></div>` : ''}
+        </div>
+        <label class="revisar"><input type="checkbox" data-revisar="${v.fecha}|${esc(v.vuelo)}" ${revisados.has(`${v.fecha}|${v.vuelo}`) ? 'checked' : ''}> Alerta revisada por operaciones</label>
+      </div>
+    </article>`;
+  }
+
+  function renderSemaforo() {
+    const base = filtrados();
+    const total = base.length || 1;
+    const cuenta = Object.fromEntries(NIVELES.map(n => [n, base.filter(v => v.nivel === n).length]));
+    const seg = document.getElementById('segbar');
+    seg.innerHTML = NIVELES.filter(n => cuenta[n] > 0).map(n => {
+      const pct = cuenta[n] / total;
+      return `<div data-n="${n}" style="flex:${cuenta[n]};background:${colorNivel(n)}" title="${n}: ${cuenta[n]} vuelos (${fmtPct.format(pct)})">${pct >= 0.07 ? fmtPct.format(pct) : ''}</div>`;
+    }).join('');
+    seg.setAttribute('aria-label', NIVELES.map(n => `${n}: ${cuenta[n]} vuelos`).join(', '));
+    document.getElementById('leyenda-niveles').innerHTML = NIVELES.map(n =>
+      `<span>${nivelHTML(n)} ${cuenta[n]} vuelos · se demora el ${fmtPct.format(INFO_NIVEL[n].tasa_real)} · ${esc(INFO_NIVEL[n].accion)}</span>`).join('');
+    document.getElementById('nota-niveles').textContent = `${fmtEntero.format(base.length)} vuelos con los filtros actuales`;
+
+    pintarFiltroNivel();
+    const lista = listaAlertas();
+    const cont = document.getElementById('lista-alertas');
+    cont.innerHTML = lista.length ? lista.slice(0, estado.limiteAlertas).map(tarjeta).join('')
+      : '<div class="panel vacio">No hay vuelos con estos filtros. Probá sumar niveles o elegir otra ciudad o día.</div>';
+    const mas = document.getElementById('mas-alertas');
+    mas.innerHTML = lista.length > estado.limiteAlertas
+      ? `<button class="boton" type="button">Mostrar más alertas (${fmtEntero.format(lista.length - estado.limiteAlertas)} restantes)</button>` : '';
+    mas.querySelector('button')?.addEventListener('click', () => { estado.limiteAlertas += 30; renderSemaforo(); });
+  }
+  document.getElementById('lista-alertas').addEventListener('change', e => {
+    const k = e.target.dataset?.revisar; if (!k) return;
+    if (e.target.checked) revisados.add(k); else revisados.delete(k);
+    guardar('revisados', [...revisados]);
+  });
+
+  // ---------- Página 3: Impacto ----------
+  function graficoPoliticas() {
+    const cont = document.getElementById('grafico-politicas');
+    // El diseño inicial (pierde más de USD 400 por vuelo) se cuenta en el texto: en la misma escala
+    // aplastaría al resto de las barras, que están entre −10 y +10 USD.
+    const pols = DATOS.politicas.filter(p => p.clave !== 'actual');
+    const W = 440, filaH = 32, m = { t: 6, r: 64, b: 6, l: 150 };
+    const H = m.t + m.b + filaH * pols.length;
+    const vals = pols.map(p => p.ahorro_neto_por_vuelo);
+    const min = Math.min(0, ...vals), max = Math.max(0, ...vals);
+    const iw = W - m.l - m.r;
+    const x = v => m.l + ((v - min) / (max - min || 1)) * iw;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ahorro neto por vuelo de cada política">`;
+    svg += `<line class="base" x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${H - m.b}"/>`;
+    pols.forEach((p, i) => {
+      const yc = m.t + i * filaH + filaH / 2, alto = 16;
+      const x0 = x(Math.min(0, p.ahorro_neto_por_vuelo)), x1 = x(Math.max(0, p.ahorro_neto_por_vuelo));
+      const ancho = Math.max(1, x1 - x0), positivo = p.ahorro_neto_por_vuelo >= 0, r = Math.min(4, ancho);
+      const yTop = yc - alto / 2;
+      const forma = positivo
+        ? `M${x0},${yTop} H${x0 + ancho - r} Q${x0 + ancho},${yTop} ${x0 + ancho},${yTop + r} V${yTop + alto - r} Q${x0 + ancho},${yTop + alto} ${x0 + ancho - r},${yTop + alto} H${x0} Z`
+        : `M${x1},${yTop} H${x0 + r} Q${x0},${yTop} ${x0},${yTop + r} V${yTop + alto - r} Q${x0},${yTop + alto} ${x0 + r},${yTop + alto} H${x1} Z`;
+      svg += `<g class="columna"><path d="${forma}" fill="${positivo ? 'var(--positivo)' : 'var(--negativo)'}"/>`;
+      svg += `<text class="etiqueta-barra" x="${m.l - 10}" y="${yc + 4}" text-anchor="end" style="font-weight:${p.elegida ? 700 : 400}">${esc(p.nombre)}${p.elegida ? ' ✓' : ''}</text>`;
+      // El valor va del lado positivo del cero, para no pisar el nombre de la política
+      svg += `<text class="valor-barra" x="${(positivo ? x1 : x(0)) + 6}" y="${yc + 4}" text-anchor="start">${usd(p.ahorro_neto_por_vuelo, 2)}</text>`;
+      svg += `<rect class="hit" x="0" y="${m.t + i * filaH}" width="${W}" height="${filaH}" data-i="${i}"/></g>`;
+    });
+    svg += '</svg>';
+    cont.innerHTML = svg;
+    const tip = tooltip(cont);
+    cont.querySelectorAll('rect.hit').forEach(r => {
+      r.addEventListener('mousemove', e => {
+        const p = pols[+r.dataset.i], caja = cont.getBoundingClientRect();
+        tip.mostrar(`<div class="t-titulo">${esc(p.nombre)}</div>${esc(p.descripcion)}<div style="height:6px"></div>` +
+          filaTip('Vuelos con reasignación', fmtPct1.format(p.pct_reasignacion / 100)) +
+          (p.precision_reasignacion !== null ? filaTip('Se demoran (de los reasignados)', fmtPct.format(p.precision_reasignacion / 100)) : '') +
+          filaTip('Ahorro en demoras', usd(p.ahorro_demoras_por_vuelo, 2)) +
+          filaTip('Costo de las acciones', usd(p.costo_acciones_por_vuelo, 2)) +
+          filaTip('Ahorro neto', usd(p.ahorro_neto_por_vuelo, 2)), e.clientX - caja.left, e.clientY - caja.top);
+      });
+      r.addEventListener('mouseleave', tip.ocultar);
+    });
+    const actual = DATOS.politicas.find(p => p.clave === 'actual'), elegida = pols.find(p => p.elegida);
+    document.getElementById('insight-politicas').innerHTML =
+      `Reservar la reasignación para los vuelos con score de 80 o más, donde se demora el ${fmtPct.format(elegida.precision_reasignacion / 100)}, es la política con mayor ahorro neto (✓). ` +
+      `El diseño inicial, con acciones costosas desde un score de 60, gastaba <strong>${usd(actual.costo_acciones_por_vuelo)}</strong> por vuelo en acciones y perdía <strong>${usd(-actual.ahorro_neto_por_vuelo)}</strong>: la mayoría de esos vuelos no se iba a demorar.`;
+  }
+
+  function renderImpacto() {
+    const lista = filtrados();
+    const suma = c => lista.reduce((s, v) => s + v[c], 0);
+    const ambito = `${estado.ciudad || 'todas las ciudades de origen'}, ${estado.dia ? fechaLarga(estado.dia) : 'próximos 5 días'}`;
+    document.getElementById('bajada-impacto').textContent =
+      `Cuánto se espera ahorrar si operaciones aplica las acciones sugeridas, frente a gestionar las demoras recién cuando ocurren (${ambito}).`;
+    const sinAccion = suma('costo_esperado_sin_accion'), conAccion = suma('costo_esperado_con_accion');
+    const acciones = suma('costo_acciones'), ahorro = suma('ahorro_neto_esperado');
+    const rojos = lista.filter(v => v.nivel === 'Rojo').length;
+    document.getElementById('stats-impacto').innerHTML = [
+      ['hero', 'Ahorro neto esperado', usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`],
+      ['', 'Costo esperado sin acciones', usdCompacto(sinAccion), 'Demoras gestionadas cuando ocurren'],
+      ['', 'Costo de las acciones', usdCompacto(acciones), `${rojos} reasignaciones y ${fmtEntero.format(lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0))} pasajeros avisados`],
+      ['', 'Costo esperado con acciones', usdCompacto(conAccion), 'Incluye el costo de las acciones'],
+      ['', 'Ingreso futuro protegido', usdCompacto(suma('ingreso_protegido')), 'Pasajeros que no se pierden por la demora'],
+    ].map(([c, e, v, d]) => `<div class="panel stat ${c}"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+
+    graficoPoliticas();
+
+    document.getElementById('tabla-niveles').innerHTML =
+      `<thead><tr><th>Nivel</th><th class="num">Se demora</th><th class="num">Acciones</th><th class="num">Ahorro neto</th><th class="num">Ingreso prot.</th></tr></thead><tbody>` +
+      NIVELES.map(n => { const i = INFO_NIVEL[n]; return `<tr><td>${nivelHTML(n)}</td><td class="num">${fmtPct.format(i.tasa_real)}</td><td class="num">${usd(i.costo_acciones_medio, 2)}</td><td class="num${i.ahorro_neto_medio > 0.5 ? ' positivo' : ''}">${usd(i.ahorro_neto_medio)}</td><td class="num">${usd(i.ingreso_protegido_medio)}</td></tr>`; }).join('') + '</tbody>';
+    const rojo = INFO_NIVEL.Rojo;
+    document.getElementById('insight-niveles').innerHTML =
+      `El ahorro viene del <strong>rojo</strong>: la reasignación cuesta ${usd(1500)} y evita en promedio ${usd(rojo.ahorro_neto_medio + rojo.costo_acciones_medio)} de costo esperado. ` +
+      `En amarillo y naranja el aviso cuesta centavos por pasajero y su beneficio es el ingreso futuro protegido.`;
+
+    const a = DATOS.anual;
+    document.getElementById('nota-anual').textContent = `${fmtEntero.format(a.vuelos)} vuelos de 2022`;
+    document.getElementById('stats-anual').innerHTML = [
+      ['Ahorro neto en el año', usdCompacto(a.ahorro_neto_total), `${usd(a.ahorro_neto_por_vuelo, 2)} por vuelo`],
+      ['Vuelos con reasignación', fmtPct1.format(a.pct_reasignacion / 100), `se demoró el ${fmtPct.format(a.precision_reasignacion / 100)} de ellos`],
+      ['Ingreso futuro protegido', usdCompacto(a.ingreso_protegido_total), `${usd(a.ingreso_protegido_por_vuelo, 2)} por vuelo`],
+      ['Horas de espera evitadas', fmtEntero.format(a.horas_evitadas_total), `${fmtDec1.format(a.horas_evitadas_por_vuelo)} horas por vuelo`],
+    ].map(([e, v, d]) => `<div class="panel stat"><div class="etiqueta">${e}</div><div class="valor">${v}</div><div class="detalle">${d}</div></div>`).join('');
+  }
+
+  // ---------- Render ----------
+  function render() {
+    if (estado.pagina === 'overview') renderOverview();
+    else if (estado.pagina === 'semaforo') renderSemaforo();
+    else renderImpacto();
+    estado.resaltado = estado.pagina === 'semaforo' ? estado.resaltado : null;
+  }
+  document.getElementById('pie').innerHTML =
+    `Modelo XGBoost de riesgo de demora (más de 15 minutos) con horizonte de ${DATOS.meta.horizonte_dias} días. El score ordena el riesgo; la tasa de cada nivel es la frecuencia de demoras observada. Datos generados el ${esc(DATOS.meta.generado)}.`;
+
+  const paginaGuardada = leer('pagina', 'overview');
+  irA(['overview', 'semaforo', 'impacto'].includes(paginaGuardada) ? paginaGuardada : 'overview');
+})();
+</script>
+</body>
+</html>

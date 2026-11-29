@@ -10,6 +10,8 @@ MVP de un producto de datos que estima la **probabilidad de que un vuelo salga c
 |---|---|
 | `tp.ipynb` | **Notebook principal:** datos, EDA, armado de la ABT, modelado, interpretabilidad (SHAP), semáforo de riesgo y validación fuera de la ventana (2023). |
 | `simulacion_impacto.ipynb` | Simulación del impacto económico del semáforo (FASE 5). Usa **datos sintéticos** y las predicciones que genera `tp.ipynb`. |
+| `dashboard_datos.ipynb` | Arma los datos del dashboard (FASE 6) a partir de los otros dos notebooks y genera `dashboard/index.html`. |
+| `dashboard/` | Dashboard en HTML: `plantilla.html` (diseño y código) e `index.html` (la página con los datos, lista para abrir o publicar). |
 | `requirements.txt` | Dependencias con versiones fijas. |
 | `clima_2022_por_aeropuerto.parquet` | Caché del clima diario de 2022 por aeropuerto (Open-Meteo). |
 | `generated/clima_2023_por_aeropuerto.parquet` | Caché del clima diario de 2023 por aeropuerto (Open-Meteo). |
@@ -91,6 +93,7 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
    - Las celdas se tienen que correr **de arriba hacia abajo**: cada sección usa variables de las anteriores.
    - Las secciones más lentas son la selección de variables (RFECV, 6.2) y las búsquedas de hiperparámetros (6.4 a 6.6).
 3. **Correr `simulacion_impacto.ipynb`** con el mismo kernel y *Run All*. Lee las predicciones que exportó `tp.ipynb` en la sección 6.11.
+4. **Correr `dashboard_datos.ipynb`** con el mismo kernel y *Run All*. Une las salidas de los dos notebooks anteriores y genera el dashboard (`dashboard/index.html`). Tarda unos segundos.
 
 ## Qué genera cada notebook
 
@@ -100,7 +103,32 @@ Los notebooks se corren **en este orden**, porque el segundo usa archivos que ge
 | `generated/flights_2023_es.csv` | `tp.ipynb` (6.13) | Vuelos de 2023 (enero a agosto) |
 | `generated/predicciones_test.csv` | `tp.ipynb` (6.11) | Probabilidad y nivel del semáforo de los vuelos de test |
 | `generated/predicciones_validacion.csv` | `tp.ipynb` (6.11) | Lo mismo, para los vuelos de train predichos con validación cruzada |
-| `generated/sintetico/` | `simulacion_impacto.ipynb` | Datos **sintéticos** de la simulación (prefijo `sintetico_`) |
+| `generated/predicciones_test_detalle.csv` | `tp.ipynb` (6.12.4) | Datos de cada vuelo de test conocidos antes de la salida y sus factores SHAP |
+| `generated/sintetico/` | `simulacion_impacto.ipynb` | Datos **sintéticos** de la simulación (prefijo `sintetico_`), incluidos los costos esperados por nivel (8.1) |
+| `generated/dashboard/` | `dashboard_datos.ipynb` | Tablas del dashboard en CSV y JSON (todos los vuelos de test) |
+| `dashboard/index.html` | `dashboard_datos.ipynb` (10) | El dashboard, con los datos de la ventana de demo embebidos |
+
+## Dashboard
+
+`dashboard/index.html` es una página autocontenida: no usa librerías ni servicios externos.
+
+- **Ver localmente:** abrir `dashboard/index.html` en el navegador (doble clic). Funciona sin internet.
+- **Páginas:**
+  - **Overview:** filtro por ciudad de origen y día, resumen de la operación, vuelos por hora y nivel de riesgo, y la tabla de vuelos con clima previsto, pasajeros, ocupación y costo esperado.
+  - **Semáforo de riesgo:** alertas ordenadas por prioridad, con su score de riesgo, la tasa real de demoras del nivel, los factores que las explican y las acciones sugeridas con su costo.
+  - **Impacto:** ahorro esperado de las acciones, comparación de políticas y resultado anual de la política aplicada.
+- **"Hoy" de la demo:** el dashboard simula que hoy es el 21/12/2022 y muestra los vuelos de los 5 días siguientes, que es el horizonte del modelo. Para usar otra fecha, cambiar `FECHA_HOY` en la sección 10 de `dashboard_datos.ipynb` y volver a correrlo.
+- **Cambiar el diseño:** editar `dashboard/plantilla.html` y volver a correr `dashboard_datos.ipynb`. No hay que editar `index.html` a mano, porque se regenera.
+
+### Publicación en Vercel
+
+1. Hacer push de la carpeta `dashboard/` a GitHub.
+2. En [vercel.com](https://vercel.com), entrar con la cuenta de GitHub y elegir **Add New → Project**.
+3. Importar el repositorio y configurar:
+   - **Framework Preset:** Other
+   - **Root Directory:** `dashboard`
+   - **Build Command** y **Output Directory:** vacíos (es un sitio estático)
+4. **Deploy.** Vercel da una URL pública. Cada push a la rama principal vuelve a publicar el dashboard.
 
 ## Reproducibilidad
 
