@@ -96,6 +96,7 @@ Los tres notebooks y el dashboard están completos en su primera versión y se s
      
      El corte de 0,80 sale de la simulación. Con alerta desde amarillo, el recall en test es 0,783.
    - **Calibración del score (6.11.1):** regresión isotónica sobre 100 percentiles de las predicciones de validación (unos 1.100 vuelos por escalón). En test, la probabilidad media pasa de 0,455 a 0,205 (tasa real: 0,207), el Brier baja de 0,212 a 0,147 y el ROC-AUC queda igual (0,709). La probabilidad calibrada va de 5% a 70%. No cambia el orden de los vuelos ni el semáforo. Exporta `generated/calibracion_score.csv`.
+   - **Equidad por tipo de aerolínea (6.11.2):** en test, la probabilidad calibrada coincide con la tasa real en todos los modelos de negocio, pero las falsas alarmas van del 38,4% (regionales) al 74,2% (ultra low cost) de los vuelos puntuales, y el recall, del 58,5% al 90,8%. Se mantiene la calibración por grupo y se mitigan las consecuencias (acciones livianas, monitoreo trimestral).
    - Exporta `generated/predicciones_test.csv` y `generated/predicciones_validacion.csv`, que usa la simulación.
    - **SHAP:** importancia global, dirección de los efectos y `factores_vuelo` (los 3 factores de cada alerta, para el dashboard).
    - **Exportación para el dashboard (6.12.4):** `generated/predicciones_test_detalle.csv`, con los datos de cada vuelo de test que se conocen antes de la salida (número de vuelo, ciudades, horarios, clima), el score, el nivel y los **5 aportes SHAP positivos más altos**. No incluye ninguna columna de resultado del vuelo.
@@ -127,6 +128,7 @@ Estima el ahorro del semáforo frente a gestionar las demoras recién cuando ocu
   - Esa política se mide **una sola vez** en test.
   - De esta comparación sale el semáforo final de `tp.ipynb`.
 - **Sección 8.1, costos esperados por nivel para el dashboard:** con las predicciones de **validación**, calcula por nivel la tasa de retraso y el costo medio de una demora por rubro, sin y con la política elegida. Los rubros que dependen de los pasajeros van por pasajero o por pasajero con conexión. Control: con estos promedios, el ahorro neto en validación da USD 8,98 por vuelo, contra USD 9,01 vuelo por vuelo. También exporta las tablas de comparación de políticas.
+- **Sección 8.2, punto de equilibrio de la reasignación:** se paga sola si se demora más del 46,0% de los vuelos rojos (ahorro de USD 3.258 por vuelo rojo demorado, contra USD 1.500 de costo). Con la precisión del rojo de 2023 (56,4%) sigue siendo rentable: USD 337 por vuelo rojo, contra USD 498 en validación.
 - **Sección 9:** las conclusiones están pendientes de redactar; las limitaciones ya están escritas.
 
 ### 4.3 `dashboard_datos.ipynb` (FASE 6, datos del dashboard)
@@ -158,7 +160,6 @@ No entrena ni recalcula el modelo: une las salidas de los otros dos notebooks.
 ### 4.5 Pendientes y mejoras conocidas
 - **Simulación:**
   - Redactar las conclusiones (sección 9).
-  - En 2023 la precisión del rojo bajó a 56%, y la reasignación se pagaba sola con 61%. Falta evaluar si sigue siendo rentable.
 - **Dashboard:**
   - Publicarlo en Vercel (lo hace la autora con su cuenta).
   - El registro de decisiones vive en el navegador. En producción iría a una base de datos; mencionarlo en la FASE 7.
@@ -167,6 +168,7 @@ No entrena ni recalcula el modelo: une las salidas de los otros dos notebooks.
   - tasas acumuladas con ventana móvil de 365 días;
   - pronóstico del clima en lugar de clima observado;
   - quitar `es_low_cost`, que tiene SHAP 0.
+- **Documentación técnica:** la sección 5 (despliegue, monitoreo, gobernanza, riesgos y evolución) está en `documentacion/seccion_5_despliegue_y_estrategia_de_uso.md`.
 - **Fases 7 a 9:** riesgos y ética, monitoreo (PSI mensual, recall, ROC-AUC y tasa del nivel rojo), documentación con la plantilla de la cátedra, repo reproducible y reporte ejecutivo.
 - **Informe final:** actualizar el canvas (ver las diferencias en la sección 2).
 
