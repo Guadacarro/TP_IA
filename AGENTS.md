@@ -95,6 +95,7 @@ Los tres notebooks y el dashboard están completos en su primera versión y se s
      - rojo: 0,80 o más, con aviso y reasignación de recursos.
      
      El corte de 0,80 sale de la simulación. Con alerta desde amarillo, el recall en test es 0,783.
+   - **Calibración del score (6.11.1):** regresión isotónica sobre 100 percentiles de las predicciones de validación (unos 1.100 vuelos por escalón). En test, la probabilidad media pasa de 0,455 a 0,205 (tasa real: 0,207), el Brier baja de 0,212 a 0,147 y el ROC-AUC queda igual (0,709). La probabilidad calibrada va de 5% a 70%. No cambia el orden de los vuelos ni el semáforo. Exporta `generated/calibracion_score.csv`.
    - Exporta `generated/predicciones_test.csv` y `generated/predicciones_validacion.csv`, que usa la simulación.
    - **SHAP:** importancia global, dirección de los efectos y `factores_vuelo` (los 3 factores de cada alerta, para el dashboard).
    - **Exportación para el dashboard (6.12.4):** `generated/predicciones_test_detalle.csv`, con los datos de cada vuelo de test que se conocen antes de la salida (número de vuelo, ciudades, horarios, clima), el score, el nivel y los **5 aportes SHAP positivos más altos**. No incluye ninguna columna de resultado del vuelo.
@@ -133,26 +134,26 @@ Estima el ahorro del semáforo frente a gestionar las demoras recién cuando ocu
 No entrena ni recalcula el modelo: une las salidas de los otros dos notebooks.
 
 - **Secciones 1 a 9:** une el detalle de `tp.ipynb` con los pasajeros sintéticos (por posición, con control de que coincidan fecha, aerolínea, origen y destino) y calcula para cada vuelo de test:
-  - el **score de riesgo** (probabilidad × 100, redondeada hacia abajo para que coincida con los cortes del semáforo) y la **tasa real del nivel** (validación), porque la probabilidad no está calibrada;
+  - el **score de riesgo** (score del modelo × 100, redondeado hacia abajo para que coincida con los cortes del semáforo), la **probabilidad de demora** (el score calibrado con la tabla de `tp.ipynb` 6.11.1) y la **tasa real del nivel** (validación), que se sigue usando para el costo esperado;
   - los **3 factores SHAP** en lenguaje de operaciones (las indicadoras que valen 0 se descartan);
   - el **costo esperado** (tasa del nivel × costo medio de una demora), las acciones con su costo, el ahorro neto esperado y el ingreso futuro protegido.
   - Control: el ahorro esperado en test da USD 8,13 por vuelo, contra USD 9,54 de la simulación, porque el dashboard usa la tasa del rojo de validación (61%) y en test el rojo se demoró más (64%).
   - Exporta las tablas completas en `generated/dashboard/` (CSV y JSON).
-- **Sección 10:** fija un **"hoy"** (`FECHA_HOY = 2022-12-21`) y toma los vuelos de test de los 5 días siguientes (la tormenta invernal de fin de 2022, la ventana con más vuelos rojos). Agrega las categorías de lluvia (sin lluvia, leve, media, fuerte) y viento (suave, normal, fuerte), arma un JSON liviano y lo inserta en `dashboard/plantilla.html` para generar `dashboard/index.html`.
+- **Sección 10:** fija un **"hoy"** (`FECHA_HOY = 2022-12-21`) y toma los vuelos de test de los 5 días siguientes (la tormenta invernal de fin de 2022, la ventana con más vuelos rojos). Agrega las categorías de lluvia (sin lluvia, leve, media, fuerte) y viento (suave, normal, fuerte), arma un JSON liviano y lo inserta en `dashboard/plantilla.html` para generar `dashboard/index.html`. El JSON también lleva un resumen de los 5 días anteriores a hoy por aerolínea y ciudad (para la variación de los KPIs) y la tasa general de retraso de validación (20,63%, referencia del panel de detalle).
 
 ### 4.4 Dashboard (`dashboard/`)
 
 - **`plantilla.html`:** diseño, estilos y JavaScript, sin datos. Tiene el marcador `/*__DATOS__*/null`, que reemplaza la sección 10 de `dashboard_datos.ipynb`.
-- **`index.html`:** la página generada, autocontenida (unos 450 KB). No usa librerías ni servicios externos: los gráficos son SVG propios y funciona sin internet. Es lo que se publica en Vercel (*Root Directory* = `dashboard`, sin build).
+- **`index.html`:** la página generada, autocontenida (unos 550 KB). No usa librerías ni servicios externos: los gráficos son SVG propios y funciona sin internet. Es lo que se publica en Vercel (*Root Directory* = `dashboard`, sin build).
 - **Filtros:** aerolínea, ciudad de origen y día de salida dentro de los próximos 5 días.
 - **Páginas:**
-  - **General:** resumen, ahorro esperado si se aplican las acciones, alertas por día, vuelos por hora y nivel, y la tabla de vuelos (clima previsto, pasajeros, ocupación, acción sugerida y costo esperado).
-  - **Semáforo de riesgo:** avance de la revisión, aeropuertos donde se concentra el riesgo, y las alertas con score, tasa del nivel, factores, días hasta la salida y acciones con su costo.
+  - **General:** 5 KPIs en una fila (vuelos, pasajeros, ocupación, alertas con riesgo crítico y ahorro esperado), con emoji y variación frente a los 5 días previos (verde si el cambio conviene, rojo si no); torta de vuelos por nivel, alertas por día, vuelos por hora y nivel, y la tabla de vuelos (riesgo, vuelo, salida, origen → destino, clima previsto con el detalle en un tooltip, pasajeros, ocupación, acción sugerida y ahorro esperado).
+  - **Semáforo de riesgo:** barra de vuelos por nivel; tablas de aeropuertos y aerolíneas con más riesgo (clic para filtrar); gráfico del avance de la revisión por día; y las alertas, con el score y la probabilidad de demora como datos principales, el promedio del nivel, los factores, los días hasta la salida y las acciones con su costo. El título "Posibles razones de la demora" abre un panel lateral con la explicación de cada razón, la comparación con la tasa general, el clima del día y el historial de la aerolínea y de los aeropuertos. Esas tasas se toman de las razones de otros vuelos del mismo día que las comparten (valen lo mismo porque se calculan hasta D−6); si ninguno las tiene, se muestra "sin dato".
   - **Impacto:** ahorro esperado, comparación de políticas y resultado anual de la política aplicada.
   - **Decisiones:** registro de la decisión de operaciones, el motivo y el ahorro real de cada alerta, con descarga en CSV. Se guarda en el `localStorage` del navegador (no se comparte entre usuarios).
-- **Marca Orvia:** encabezado azul marino (#0B1F3A) con el isotipo, acento cian (#3CC4E4, o #1683A3 en modo claro), ícono de la pestaña y firma al pie.
+- **Marca Orvia:** diseño blanco y celeste. Encabezado blanco con el isotipo en azul marino y celeste (azul marino en modo oscuro), acento celeste (#1AA6C8, y #1683A3 para textos y botones; #3CC4E4 en modo oscuro), ícono de la pestaña y firma al pie.
 - **Aviso legal al pie:** los costos son estimaciones, el nivel de riesgo expresa probabilidades y las acciones son sugerencias.
-- **Colores del semáforo:** verde #0ca30c, amarillo #fab219, naranja #ec835a y rojo #d03b3b, siempre acompañados del nombre del nivel. Tiene modo claro y oscuro, y se adapta a celular.
+- **Colores del semáforo:** verde #0ca30c, amarillo #fab219, naranja #ec835a y rojo #d03b3b, siempre acompañados del nombre del nivel. En la página los niveles se nombran por el riesgo: **riesgo crítico** (rojo), **riesgo alto** (naranja), **riesgo medio** (amarillo) y **sin riesgo detectado** (verde). Los colores quedan como claves internas en los datos. Tiene modo claro y oscuro, y se adapta a celular.
 
 ### 4.5 Pendientes y mejoras conocidas
 - **Simulación:**
@@ -165,7 +166,6 @@ No entrena ni recalcula el modelo: une las salidas de los otros dos notebooks.
   - entrenar con varios años;
   - tasas acumuladas con ventana móvil de 365 días;
   - pronóstico del clima en lugar de clima observado;
-  - calibrar el score, que hoy ordena el riesgo pero no es una probabilidad calibrada;
   - quitar `es_low_cost`, que tiene SHAP 0.
 - **Fases 7 a 9:** riesgos y ética, monitoreo (PSI mensual, recall, ROC-AUC y tasa del nivel rojo), documentación con la plantilla de la cátedra, repo reproducible y reporte ejecutivo.
 - **Informe final:** actualizar el canvas (ver las diferencias en la sección 2).
@@ -222,6 +222,7 @@ Si se modifica el EDA, mantené este formato y verificá que los números de los
 | `generated/clima_2023_por_aeropuerto.parquet` | Caché del clima de 2023 | ✅ |
 | `generated/predicciones_test.csv` / `predicciones_validacion.csv` | Predicciones y nivel del semáforo que exporta `tp.ipynb` (6.11) y que usa la simulación | ❌ (se regeneran) |
 | `generated/predicciones_test_detalle.csv` | Datos previos a la salida y factores SHAP de cada vuelo de test (`tp.ipynb` 6.12.4) | ✅ |
+| `generated/calibracion_score.csv` | Tabla de calibración del score (escalones de la regresión isotónica, `tp.ipynb` 6.11.1) | ✅ |
 | `generated/sintetico/sintetico_*.csv` | Pasajeros sintéticos por vuelo, costos esperados por nivel y comparación de políticas | ❌ (se regeneran) |
 | `generated/dashboard/` | Tablas completas del dashboard (CSV y JSON) | ✅ |
 
@@ -252,7 +253,7 @@ Si se modifica el EDA, mantené este formato y verificá que los números de los
 - **No edites `dashboard/index.html` a mano:** se regenera. Los cambios de diseño van en `dashboard/plantilla.html`, y los de datos, en `dashboard_datos.ipynb`. Después hay que volver a correr `dashboard_datos.ipynb`.
 - **Sin dependencias externas:** nada de librerías, fuentes ni servicios desde internet. La página tiene que funcionar sin conexión.
 - **Solo información previa a la salida:** el dashboard no puede mostrar columnas de resultado del vuelo (`retraso_salida`, `retrasado`, `retraso_por_*`).
-- **El score no es una probabilidad:** se muestra como score de 0 a 100, siempre con la tasa real del nivel al lado.
+- **Score y probabilidad:** el score (0 a 100) ordena el riesgo pero no es una probabilidad. La probabilidad de demora que se muestra es el score calibrado (`tp.ipynb` 6.11.1), y van siempre juntos. El costo esperado usa la tasa real del nivel, igual que la simulación.
 - **Textos breves:** la autora prefiere una interfaz limpia, sin párrafos explicativos largos. Las explicaciones de los términos van en los íconos **i**.
 - Números en formato argentino (1.234,5) y montos en USD. Los ahorros positivos van en verde y los negativos, en rojo.
 - Verificá cada cambio en el navegador: consola sin errores, modo claro y oscuro, y ancho de celular sin desborde horizontal. `.claude/launch.json` sirve la carpeta `dashboard/` en `localhost:8765`.

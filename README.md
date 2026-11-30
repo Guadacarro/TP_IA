@@ -104,6 +104,7 @@ Los notebooks se corren **en este orden**, porque cada uno usa archivos que gene
 | `generated/flights_2023_es.csv` | `tp.ipynb` (6.13) | Vuelos de 2023 (enero a agosto) |
 | `generated/predicciones_test.csv` | `tp.ipynb` (6.11) | Probabilidad y nivel del semáforo de los vuelos de test |
 | `generated/predicciones_validacion.csv` | `tp.ipynb` (6.11) | Lo mismo, para los vuelos de train predichos con validación cruzada |
+| `generated/calibracion_score.csv` | `tp.ipynb` (6.11.1) | Tabla de calibración del score: traduce el score del modelo a probabilidad real de demora |
 | `generated/predicciones_test_detalle.csv` | `tp.ipynb` (6.12.4) | Datos de cada vuelo de test conocidos antes de la salida y sus factores SHAP |
 | `generated/sintetico/` | `simulacion_impacto.ipynb` | Datos **sintéticos** de la simulación (prefijo `sintetico_`), incluidos los costos esperados por nivel (8.1) |
 | `generated/dashboard/` | `dashboard_datos.ipynb` | Tablas del dashboard en CSV y JSON (todos los vuelos de test) |
@@ -116,16 +117,17 @@ Los notebooks se corren **en este orden**, porque cada uno usa archivos que gene
 - **Ver localmente:** abrir `dashboard/index.html` en el navegador (doble clic). Funciona sin internet.
 - **Filtros (en todas las páginas):** aerolínea, ciudad de origen y día de salida dentro de los próximos 5 días.
 - **Páginas:**
-  - **General:** resumen de la operación y ahorro esperado si se aplican las acciones, alertas por día, vuelos por hora y nivel de riesgo, y la tabla de vuelos con clima previsto (lluvia y viento), pasajeros, ocupación, acción sugerida y costo esperado.
-  - **Semáforo de riesgo:** avance de la revisión (rojos revisados, rojos que salen mañana sin revisar, pasajeros con conexión en riesgo), aeropuertos donde se concentra el riesgo y su factor más frecuente, y las alertas con su score, la tasa real del nivel, los factores que las explican, cuánto falta para la salida y las acciones sugeridas con su costo. Se pueden ordenar por prioridad, próxima salida, pasajeros con conexión o ahorro esperado, y filtrar las que faltan revisar.
+  - **General:** cinco KPIs (vuelos, pasajeros, ocupación, alertas con riesgo crítico y ahorro esperado) con su variación frente a los 5 días previos, una torta de vuelos por nivel de riesgo, alertas por día, vuelos por hora y nivel, y la tabla de vuelos con salida, ruta, clima previsto (lluvia y viento), pasajeros, ocupación, acción sugerida y ahorro esperado.
+  - **Semáforo de riesgo:** vuelos por nivel, aeropuertos y aerolíneas donde se concentra el riesgo, avance de la revisión por día, y las alertas con su **score**, su **probabilidad de demora** (calibrada), los factores que las explican, cuánto falta para la salida y las acciones sugeridas con su costo. Al hacer clic en "Posibles razones de la demora" se abre un panel con el detalle de cada razón, el clima del día y el historial de la aerolínea y de los aeropuertos. Las alertas se pueden ordenar por prioridad, próxima salida, pasajeros con conexión o ahorro esperado, y filtrar las que faltan revisar.
   - **Impacto:** ahorro esperado de las acciones, comparación de políticas y resultado anual de la política aplicada.
   - **Decisiones:** registro de qué hizo operaciones con cada alerta (acción aplicada, en parte, otra o ninguna), el motivo y el **ahorro real** que se conoce después del vuelo, para compararlo con el ahorro esperado. Muestra la adopción de las acciones y se descarga en CSV. Los registros se guardan en el navegador de quien los carga.
 - **Aviso al pie:** aclara que los costos son estimaciones, que el nivel de riesgo expresa probabilidades y que las acciones son sugerencias.
-- Los íconos **i** explican los términos (score de riesgo, tasa del nivel, costo esperado, ahorro neto e ingreso futuro protegido).
+- Los íconos **i** explican los términos (score de riesgo, probabilidad de demora, promedio del nivel, costo esperado, ahorro neto e ingreso futuro protegido).
+- **Niveles de riesgo:** riesgo crítico (rojo), riesgo alto (naranja), riesgo medio (amarillo) y sin riesgo detectado (verde).
 - **"Hoy" de la demo:** el dashboard simula que hoy es el 21/12/2022 y muestra los vuelos de los 5 días siguientes, que es el horizonte del modelo. Para usar otra fecha, cambiar `FECHA_HOY` en la sección 10 de `dashboard_datos.ipynb` y volver a correrlo.
 - **Cambiar el diseño:** editar `dashboard/plantilla.html` y volver a correr `dashboard_datos.ipynb`. No hay que editar `index.html` a mano, porque se regenera.
 - **Origen de los datos que muestra:**
-  - el score, el nivel y los factores salen del modelo (`tp.ipynb`), con los vuelos de test;
+  - el score, el nivel y los factores salen del modelo (`tp.ipynb`), con los vuelos de test. La probabilidad de demora es el score calibrado con las predicciones de validación (`tp.ipynb`, 6.11.1);
   - los **pasajeros, la ocupación y los costos** salen de la simulación de impacto, así que son **datos sintéticos** generados con supuestos documentados. En el dashboard se presentan como datos de la operación;
   - el **clima** es el observado ese día (Open-Meteo), y se muestra como "clima previsto" porque en producción se usaría el pronóstico;
   - el ahorro es un **valor esperado** (tasa de demora del nivel × costo medio de una demora). El ahorro real de cada vuelo se carga en la página Decisiones.
