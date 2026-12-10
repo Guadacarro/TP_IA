@@ -213,9 +213,12 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 /* KPIs de Impacto: alineados a la izquierda y centrados en el alto de la tarjeta.
    La etiqueta y el monto ocupan siempre el mismo alto, así los montos quedan a la misma altura en las cinco */
 #stats-impacto .stat { justify-content: center; }
-#stats-impacto .stat .cabeza { min-height: 60px; }   /* ícono y etiqueta centrados en una franja fija (la etiqueta más larga ocupa 4 líneas) */
-#stats-impacto .stat .valor { min-height: 56px; display: flex; align-items: center; }
-#stats-impacto .stat .detalle { min-height: 1.4em; }   /* también reservado si está vacío: así el bloque mide lo mismo en todas */
+#stats-impacto .stat .cabeza { min-height: 56px; margin-bottom: 4px; }   /* ícono y etiqueta centrados en una franja fija (la etiqueta más larga ocupa 4 líneas) */
+#stats-impacto .stat .valor { min-height: 44px; display: flex; align-items: center; }
+#stats-impacto .stat .detalle { min-height: 1.4em; margin: 2px 0 0; }   /* también reservado si está vacío: así el bloque mide lo mismo en todas */
+/* Tarjetas más compactas que en las otras pestañas */
+#stats-impacto .stat { padding: 14px 16px; }
+#stats-impacto .stat .emoji { width: 30px; height: 30px; font-size: 16px; }
 /* La variación va al pie de la tarjeta, alineada entre las cinco aunque el detalle sea más corto */
 .variacion {
   align-self: flex-start; margin-top: auto; display: block;
@@ -229,8 +232,9 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 .hero .valor { font-size: 34px; white-space: nowrap; }
 @media (min-width: 1000px) {
   #stats-impacto { grid-template-columns: 2fr repeat(4, 1fr); }
-  #stats-impacto .stat:not(.hero) .valor { font-size: 24px; white-space: nowrap; }
+  #stats-impacto .stat:not(.hero) .valor { font-size: 22px; white-space: nowrap; }
   .hero .valor { font-size: 48px; }
+  #stats-impacto .hero .valor { font-size: 38px; }
 }
 /* Los cinco KPIs de la página General van en una sola fila */
 #stats-general { grid-template-columns: repeat(5, minmax(0, 1fr)); }
