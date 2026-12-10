@@ -210,6 +210,11 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 .stat .valor { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat .valor small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .stat .detalle { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
+/* KPIs de Impacto: contenido centrado (ícono arriba de la etiqueta) para que los valores queden alineados */
+#stats-impacto .stat { align-items: center; text-align: center; }
+#stats-impacto .stat .cabeza { flex-direction: column; gap: 8px; margin-bottom: 8px; }
+#stats-impacto .stat .etiqueta { min-height: 2.6em; }   /* misma altura de etiqueta: los valores quedan a la misma altura */
+#stats-impacto .stat .detalle:empty { display: none; }
 /* La variación va al pie de la tarjeta, alineada entre las cinco aunque el detalle sea más corto */
 .variacion {
   align-self: flex-start; margin-top: auto; display: block;
