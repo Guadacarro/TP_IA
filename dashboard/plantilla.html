@@ -214,7 +214,7 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 /* KPIs de Impacto: alineados a la izquierda y centrados en el alto de la tarjeta.
    La etiqueta y el monto ocupan siempre el mismo alto, así los montos quedan a la misma altura en las cinco */
 #stats-impacto .stat { justify-content: center; }
-#stats-impacto .stat .cabeza { min-height: 56px; margin-bottom: 4px; }   /* ícono y etiqueta centrados en una franja fija (la etiqueta más larga ocupa 4 líneas) */
+#stats-impacto .stat .cabeza { min-height: 56px; margin-bottom: 4px; align-items: flex-end; }   /* etiqueta abajo de la franja: queda pegada al monto aunque tenga una sola línea */   /* ícono y etiqueta centrados en una franja fija (la etiqueta más larga ocupa 4 líneas) */
 #stats-impacto .stat .valor { min-height: 44px; display: flex; align-items: center; }
 #stats-impacto .stat .detalle { min-height: 1.4em; margin: 2px 0 0; }   /* también reservado si está vacío: así el bloque mide lo mismo en todas */
 /* Tarjetas más compactas que en las otras pestañas */
