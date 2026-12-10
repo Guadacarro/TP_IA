@@ -198,8 +198,9 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
   padding: 20px; box-shadow: var(--sombra); min-width: 0;
 }
 .grilla-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.stat { display: flex; flex-direction: column; gap: 2px; position: relative; overflow: hidden; }
-.stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--celeste); }
+.stat { display: flex; flex-direction: column; gap: 2px; position: relative; }
+/* La franja de arriba se redondea sola (sin overflow: hidden, que recortaba los tooltips de los íconos i) */
+.stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--celeste); border-radius: 13px 13px 0 0; }
 .stat .cabeza { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .stat .emoji {
   width: 36px; height: 36px; border-radius: 10px; background: var(--accent-suave); flex: none;
@@ -611,7 +612,7 @@ tbody tr.resaltada { background: var(--surface-2); outline: 2px solid var(--acce
   <!-- Página 4: Impacto -->
   <section class="pagina" id="pagina-impacto" role="tabpanel">
     <h2>Impacto del semáforo</h2>
-    <p class="bajada" id="bajada-impacto"></p>
+    <p class="bajada" id="bajada-impacto" style="max-width: none;"></p>
     <div class="grilla-stats" id="stats-impacto"></div>
     <div class="dos-columnas">
       <div class="panel">
@@ -664,6 +665,15 @@ const DATOS = {"meta":{"hoy":"2022-12-21","dias":["2022-12-22","2022-12-23","202
     if (abs >= 1e4) return `${signo}USD ${fmtEntero.format(abs / 1e3)} mil`;
     return usd(x);
   };
+  // Con más cifras que usdCompacto: para montos grandes y parecidos (costo sin y con acciones),
+  // que redondeados a un decimal se verían iguales
+  const usdPreciso = x => {
+    const abs = Math.abs(x), signo = x < 0 ? '−' : '';
+    const fmt = dec => new Intl.NumberFormat('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    if (abs >= 1e6) return `${signo}USD ${fmt(3).format(abs / 1e6)} M`;
+    if (abs >= 1e4) return `${signo}USD ${fmt(1).format(abs / 1e3)} mil`;
+    return usd(x);
+  };
   // Color de un ahorro: verde si es positivo, rojo si es negativo (se ignoran los centavos)
   const claseAhorro = x => x > 0.5 ? 'positivo' : x < -0.5 ? 'negativo' : '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -685,7 +695,9 @@ const DATOS = {"meta":{"hoy":"2022-12-21","dias":["2022-12-22","2022-12-23","202
     ahorro: 'Costo esperado sin acciones menos costo esperado con acciones (incluido lo que cuestan). Es una estimación: el ahorro real se conoce después del vuelo.',
     ingreso: 'Ingreso por pasajes futuros que no se pierde porque las acciones reducen la chance de que el pasajero deje de volar con la aerolínea. No se suma al ahorro.',
   };
-  const info = clave => `<i class="info" tabindex="0" role="note" aria-label="${esc(AYUDA[clave])}" data-tip="${esc(AYUDA[clave])}">i</i>`;
+  const info = clave => infoTexto(AYUDA[clave]);
+  // Ícono i con un texto armado en el momento (por ejemplo, con cantidades que dependen de los filtros)
+  const infoTexto = texto => `<i class="info" tabindex="0" role="note" aria-label="${esc(texto)}" data-tip="${esc(texto)}">i</i>`;
 
   const NIVELES = DATOS.meta.niveles;                 // Rojo, Naranja, Amarillo, Verde
   const INFO_NIVEL = Object.fromEntries(DATOS.niveles.map(n => [n.nivel, n]));
@@ -1572,15 +1584,18 @@ ${INFO_NIVEL[n].accion}`;
     const lista = filtrados();
     const suma = c => lista.reduce((s, v) => s + v[c], 0);
     document.getElementById('bajada-impacto').textContent =
-      `Cuánto se espera ahorrar si operaciones aplica las acciones sugeridas, frente a gestionar las demoras recién cuando ocurren (${ambitoTexto()}).`;
+      'Cuánto se espera ahorrar si operaciones aplica las acciones sugeridas, frente a gestionar las demoras recién cuando ocurren.';
     const sinAccion = suma('costo_esperado_sin_accion'), conAccion = suma('costo_esperado_con_accion');
     const acciones = suma('costo_acciones'), ahorro = suma('ahorro_neto_esperado');
     const rojos = lista.filter(v => v.nivel === 'Rojo').length;
+    const avisados = lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0);
+    const detalleAcciones = `${fmtEntero.format(rojos)} reasignaciones y ${fmtEntero.format(avisados)} pasajeros avisados`;
     document.getElementById('stats-impacto').innerHTML = [
       ['💰', `Ahorro neto esperado ${info('ahorro')}`, usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`, 'hero', claseAhorro(ahorro)],
-      ['⚠️', `Costo esperado sin acciones ${info('costo')}`, usdCompacto(sinAccion), 'Demoras gestionadas cuando ocurren'],
-      ['🛠️', 'Costo de las acciones', usdCompacto(acciones), `${rojos} reasignaciones y ${fmtEntero.format(lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0))} pasajeros avisados`],
-      ['📉', 'Costo esperado con acciones', usdCompacto(conAccion), 'Incluye el costo de las acciones'],
+      // Sin y con acciones van con todas las cifras: redondeados a millones se verían iguales
+      ['⚠️', `Costo esperado sin acciones ${info('costo')}`, usdPreciso(sinAccion), ''],
+      ['🛠️', `Costo de las acciones ${infoTexto(detalleAcciones)}`, usdCompacto(acciones), ''],
+      ['📉', 'Costo esperado con acciones', usdPreciso(conAccion), ''],
       ['🤝', `Ingreso futuro protegido ${info('ingreso')}`, usdCompacto(suma('ingreso_protegido')), 'Pasajeros que no se pierden por la demora'],
     ].map(tarjetaStat).join('');
 
