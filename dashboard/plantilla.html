@@ -215,6 +215,8 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 #stats-impacto .stat .cabeza { flex-direction: column; gap: 8px; margin-bottom: 8px; }
 #stats-impacto .stat .etiqueta { min-height: 2.6em; }   /* misma altura de etiqueta: los valores quedan a la misma altura */
 #stats-impacto .stat .detalle:empty { display: none; }
+/* Todos los montos en una franja de la misma altura (la del monto grande del ahorro), así quedan centrados a la misma altura */
+#stats-impacto .stat .valor { min-height: 56px; display: flex; align-items: center; justify-content: center; }
 /* La variación va al pie de la tarjeta, alineada entre las cinco aunque el detalle sea más corto */
 .variacion {
   align-self: flex-start; margin-top: auto; display: block;
@@ -1601,7 +1603,7 @@ ${INFO_NIVEL[n].accion}`;
       ['⚠️', `Costo esperado sin acciones ${info('costo')}`, usdPreciso(sinAccion), ''],
       ['🛠️', `Costo de las acciones ${infoTexto(detalleAcciones)}`, usdCompacto(acciones), ''],
       ['📉', 'Costo esperado con acciones', usdPreciso(conAccion), ''],
-      ['🤝', `Ingreso futuro protegido ${info('ingreso')}`, usdCompacto(suma('ingreso_protegido')), 'Pasajeros que no se pierden por la demora'],
+      ['🤝', `Ingreso futuro protegido ${info('ingreso')}`, usdCompacto(suma('ingreso_protegido')), ''],
     ].map(tarjetaStat).join('');
 
     graficoPoliticas();
