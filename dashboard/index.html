@@ -209,6 +209,7 @@ h3 { font-size: 15.5px; margin: 0; font-weight: 650; letter-spacing: -0.005em; }
 .stat .etiqueta { font-size: 11.5px; color: var(--text-muted); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1.3; }
 .stat .valor { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat .valor small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.sin-corte { white-space: nowrap; }
 .stat .detalle { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
 /* KPIs de Impacto: alineados a la izquierda y centrados en el alto de la tarjeta.
    La etiqueta y el monto ocupan siempre el mismo alto, así los montos quedan a la misma altura en las cinco */
@@ -708,6 +709,11 @@ const DATOS = {"meta":{"hoy":"2022-12-21","dias":["2022-12-22","2022-12-23","202
   const info = clave => infoTexto(AYUDA[clave]);
   // Ícono i con un texto armado en el momento (por ejemplo, con cantidades que dependen de los filtros)
   const infoTexto = texto => `<i class="info" tabindex="0" role="note" aria-label="${esc(texto)}" data-tip="${esc(texto)}">i</i>`;
+  // Etiqueta con su ícono i: la última palabra y el ícono no se separan, así el i nunca queda solo en otra línea
+  const conInfo = (texto, icono) => {
+    const corte = texto.lastIndexOf(' ');
+    return `${texto.slice(0, corte + 1)}<span class="sin-corte">${texto.slice(corte + 1)}&nbsp;${icono}</span>`;
+  };
 
   const NIVELES = DATOS.meta.niveles;                 // Rojo, Naranja, Amarillo, Verde
   const INFO_NIVEL = Object.fromEntries(DATOS.niveles.map(n => [n.nivel, n]));
@@ -1601,12 +1607,12 @@ ${INFO_NIVEL[n].accion}`;
     const avisados = lista.filter(v => v.aviso_pasajeros).reduce((s, v) => s + v.pasajeros, 0);
     const detalleAcciones = `${fmtEntero.format(rojos)} reasignaciones y ${fmtEntero.format(avisados)} pasajeros avisados`;
     document.getElementById('stats-impacto').innerHTML = [
-      ['💰', `Ahorro neto esperado ${info('ahorro')}`, usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`, 'hero', claseAhorro(ahorro)],
+      ['💰', conInfo('Ahorro neto esperado', info('ahorro')), usdCompacto(ahorro), `${lista.length ? usd(ahorro / lista.length, 2) : '–'} por vuelo programado`, 'hero', claseAhorro(ahorro)],
       // Sin y con acciones van con todas las cifras: redondeados a millones se verían iguales
-      ['⚠️', `Costo esperado sin acciones ${info('costo')}`, usdPreciso(sinAccion), ''],
-      ['🛠️', `Costo de las acciones ${infoTexto(detalleAcciones)}`, usdCompacto(acciones), ''],
+      ['⚠️', conInfo('Costo esperado sin acciones', info('costo')), usdPreciso(sinAccion), ''],
+      ['🛠️', conInfo('Costo de las acciones', infoTexto(detalleAcciones)), usdCompacto(acciones), ''],
       ['📉', 'Costo esperado con acciones', usdPreciso(conAccion), ''],
-      ['🤝', `Ingreso futuro protegido ${info('ingreso')}`, usdCompacto(suma('ingreso_protegido')), ''],
+      ['🤝', conInfo('Ingreso futuro protegido', info('ingreso')), usdCompacto(suma('ingreso_protegido')), ''],
     ].map(tarjetaStat).join('');
 
     graficoPoliticas();
